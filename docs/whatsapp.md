@@ -16,8 +16,8 @@ dedicado** para vincular. Ningún número personal entra en juego.
 - Es una vía no oficial: WhatsApp puede bloquear el número. Se reduce el daño con tres
   decisiones: el propietario del canal no es el número dedicado, se publica con ritmo
   moderado y el botón «copiar» queda como plan B.
-- Una cosa **no está probada**: la documentación lo promete, pero nadie ha publicado todavía
-  en un canal real con GOWS. La primera tarea de la fase 4 es esa prueba.
+- Una cosa **no está probada**: la documentación lo promete, pero nosotros aún no hemos
+  publicado en un canal real con GOWS. La primera tarea de la fase 4 es esa prueba.
 
 ## Cómo lo hace otro proyecto propio
 
