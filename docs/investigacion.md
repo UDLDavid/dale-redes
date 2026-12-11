@@ -28,8 +28,8 @@ con las redes mediante contenedores Docker.
 | Publicar en Telegram (canal o grupo) | Sí, fácil | Bot API oficial; el bot es admin del canal | Bajo |
 | Publicar en una página de Facebook | Sí | Graph API (Pages), permisos `pages_manage_posts`; programa con `scheduled_publish_time` | Bajo-medio: hay que crear una app de Meta |
 | Publicar en Instagram | Sí, con condiciones | Content Publishing API; cuenta profesional (empresa o creador); **siempre con imagen o vídeo**, nunca solo texto | Medio: la imagen debe estar en una URL pública |
-| Publicar en WhatsApp (canal o grupo existente) | Solo por vía no oficial | WAHA o Evolution API (Docker) sobre un número vinculado como WhatsApp Web | **Alto**: va contra los términos de WhatsApp y el número puede ser bloqueado |
-| Publicar en WhatsApp por la vía oficial | Casi nunca sirve | Cloud API: no publica en canales; sus grupos son de hasta 8 personas y creados por la API | — |
+| Publicar en WhatsApp (canal) | Solo por vía no oficial | WAHA con el motor GOWS (Docker): número dedicado vinculado como WhatsApp Web; texto e imagen en el canal según la documentación de WAHA, por probar al inicio de la fase 4 ([detalle](whatsapp.md#recomendación)) | **Alto**: va contra los términos de WhatsApp y el número puede ser bloqueado |
+| Publicar en WhatsApp por la vía oficial | Casi nunca sirve | Cloud API: no encontramos que publique en canales; sus grupos son de hasta 8 personas y creados por la API; Meta excluye a los negocios de Cuba ([detalle](whatsapp.md#por-qué-no-hay-vía-oficial)) | — |
 | Leer canales y grupos de Telegram | Sí, fácil | Cliente MTProto (Telethon) con una cuenta de usuario | Bajo-medio: usar una cuenta dedicada |
 | Leer cuentas de Instagram ajenas | Parcial | Business Discovery: solo cuentas profesionales, consultadas desde la cuenta propia | Medio: Meta oculta medios con descargas desactivadas o derechos de autor |
 | Leer páginas de Facebook ajenas | Difícil | Page Public Content Access, que exige revisión de la app por Meta y empresa verificada | Alto (trámite) |
@@ -73,18 +73,10 @@ con las redes mediante contenedores Docker.
 
 ### WhatsApp
 
-Es la pieza delicada.
-
-- **API oficial (Cloud API).** Está pensada para mensajes uno a uno con plantillas
-  aprobadas. No publica en canales de WhatsApp, y su API de grupos solo maneja grupos
-  pequeños (hasta 8 personas) creados por la propia API ([resumen][wa-groups]).
-- **Vía no oficial.** WAHA ([canales][waha-channels]) y Evolution API emulan WhatsApp Web
-  dentro de un contenedor Docker: se escanea un QR con un número y la API envía a grupos y a
-  canales (`…@newsletter`). WAHA Core es gratuito.
-- **Riesgo.** Ninguna de las dos es oficial: WhatsApp puede bloquear el número. Hay que
-  usar un **número dedicado** (no el personal de nadie), publicar con ritmo humano y
-  tener un plan B: si el número cae, la aplicación deja el texto listo para copiar y pegar.
-- Formato propio: `*negrita*`, `_cursiva_`, `~tachado~` y ` ```monoespacio``` `.
+Es la pieza delicada. La API oficial no publica en canales y Meta excluye a los negocios de
+Cuba; queda una vía no oficial: **WAHA con el motor GOWS** y un número dedicado, con el botón
+«copiar» como plan B. Formato propio: `*negrita*`, `_cursiva_`, `~tachado~` y ` ```monoespacio``` `.
+Detalle, riesgos y fuentes en [whatsapp.md](whatsapp.md#recomendación).
 
 ### Alternativa: Postiz
 
@@ -164,18 +156,18 @@ Lo que llega pasa por tres etapas:
   Telegram en HTML, WhatsApp con su marcado, Facebook en texto plano e Instagram con pie y
   una imagen-tarjeta generada (Pillow o HTML renderizado).
 - **Recursos:** web, worker y Postgres caben en 1-2 GB de RAM. WAHA con el motor ligero
-  (NOWEB/GOWS) usa poco; con el motor de navegador (WEBJS) añade 0,5-1 GB. Un VPS
+  (GOWS) usa poco; con el motor de navegador (WEBJS) añade 0,5-1 GB. Un VPS
   compartido de 2 vCPU y 4 GB va holgado.
 
 ## 7. Preguntas abiertas
 
 1. ¿Qué campos tiene el formulario fijo? (título, fecha, hora, lugar, deporte, descripción,
    enlace, imagen…). Un ejemplo de publicación real fijaría la plantilla.
-2. ¿Qué cuentas exactas hay en cada red? ¿Canal o grupo en Telegram? ¿Canal o grupos en
-   WhatsApp? ¿La cuenta de Instagram ya es profesional y está vinculada a la página de
+2. ¿Qué cuentas exactas hay en cada red? ¿Canal o grupo en Telegram? WhatsApp: canal
+   (decidido). ¿La cuenta de Instagram ya es profesional y está vinculada a la página de
    Facebook?
-3. WhatsApp: ¿se acepta la vía no oficial con un número dedicado, sabiendo que puede
-   bloquearse? ¿O basta un botón «copiar para WhatsApp»?
+3. WhatsApp: respondida. Canal y número dedicado; ver [whatsapp.md](whatsapp.md) (vía
+   sujeta a la prueba de la fase 4).
 4. ¿Qué fuentes seguir primero? Si la mayoría está en Telegram, el lector arranca allí.
 5. ¿Qué VPS de CPU compartida y con cuánta RAM? ¿Dominio propio?
 6. ¿Licencia del repositorio público?
@@ -185,7 +177,8 @@ Lo que llega pasa por tres etapas:
 - [Meta: niveles de acceso][meta-access] · [Instagram Platform][ig-overview] ·
   [Content Publishing][ig-publishing] · [Business Discovery][ig-bd] ·
   [Changelog de Instagram][ig-changelog] · [Page Public Content Access][ppca]
-- [WhatsApp y grupos por API (2026)][wa-groups] · [WAHA: canales][waha-channels]
+- [WhatsApp: vía recomendada](whatsapp.md) · [WhatsApp y grupos por API (2026)][wa-groups] ·
+  [WAHA: canales][waha-channels]
 - [Postiz][postiz] · [Plataformas de Postiz][postiz-platforms] · [API pública de Postiz][postiz-api]
 - [Precios de DeepSeek][ds-pricing]
 
