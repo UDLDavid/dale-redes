@@ -28,8 +28,8 @@ con las redes mediante contenedores Docker.
 | Publicar en Telegram (canal o grupo) | Sí, fácil | Bot API oficial; el bot es admin del canal | Bajo |
 | Publicar en una página de Facebook | Sí | Graph API (Pages), permisos `pages_manage_posts`; programa con `scheduled_publish_time` | Bajo-medio: hay que crear una app de Meta |
 | Publicar en Instagram | Sí, con condiciones | Content Publishing API; cuenta profesional (empresa o creador); **siempre con imagen o vídeo**, nunca solo texto | Medio: la imagen debe estar en una URL pública |
-| Publicar en WhatsApp (canal) | Solo por vía no oficial | WAHA con el motor GOWS (Docker): número dedicado vinculado como WhatsApp Web; texto e imagen en el canal ([detalle](whatsapp.md#recomendación)) | **Alto**: va contra los términos de WhatsApp y el número puede ser bloqueado |
-| Publicar en WhatsApp por la vía oficial | Casi nunca sirve | Cloud API: no publica en canales; sus grupos son de hasta 8 personas y creados por la API; Meta excluye a los negocios de Cuba ([detalle](whatsapp.md#por-qué-no-hay-vía-oficial)) | — |
+| Publicar en WhatsApp (canal) | Solo por vía no oficial | WAHA con el motor GOWS (Docker): número dedicado vinculado como WhatsApp Web; texto e imagen en el canal según la documentación de WAHA, por probar al inicio de la fase 4 ([detalle](whatsapp.md#recomendación)) | **Alto**: va contra los términos de WhatsApp y el número puede ser bloqueado |
+| Publicar en WhatsApp por la vía oficial | Casi nunca sirve | Cloud API: no encontramos que publique en canales; sus grupos son de hasta 8 personas y creados por la API; Meta excluye a los negocios de Cuba ([detalle](whatsapp.md#por-qué-no-hay-vía-oficial)) | — |
 | Leer canales y grupos de Telegram | Sí, fácil | Cliente MTProto (Telethon) con una cuenta de usuario | Bajo-medio: usar una cuenta dedicada |
 | Leer cuentas de Instagram ajenas | Parcial | Business Discovery: solo cuentas profesionales, consultadas desde la cuenta propia | Medio: Meta oculta medios con descargas desactivadas o derechos de autor |
 | Leer páginas de Facebook ajenas | Difícil | Page Public Content Access, que exige revisión de la app por Meta y empresa verificada | Alto (trámite) |
@@ -166,7 +166,8 @@ Lo que llega pasa por tres etapas:
 2. ¿Qué cuentas exactas hay en cada red? ¿Canal o grupo en Telegram? WhatsApp: canal
    (decidido). ¿La cuenta de Instagram ya es profesional y está vinculada a la página de
    Facebook?
-3. WhatsApp: respondida. Canal y número dedicado; ver [whatsapp.md](whatsapp.md).
+3. WhatsApp: respondida. Canal y número dedicado; ver [whatsapp.md](whatsapp.md) (vía
+   sujeta a la prueba de la fase 4).
 4. ¿Qué fuentes seguir primero? Si la mayoría está en Telegram, el lector arranca allí.
 5. ¿Qué VPS de CPU compartida y con cuánta RAM? ¿Dominio propio?
 6. ¿Licencia del repositorio público?

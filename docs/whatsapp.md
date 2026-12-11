@@ -8,7 +8,8 @@ dedicado** para vincular. Ningún número personal entra en juego.
 
 ## En corto
 
-- No hay vía oficial: la API de Meta no publica en canales.
+- No hay vía oficial: Meta excluye a los negocios de Cuba de su plataforma de WhatsApp, y
+  no hemos encontrado en su documentación que la Cloud API publique en canales.
 - La vía no oficial que recomendamos es **WAHA con el motor GOWS**, en Docker, con el número
   dedicado vinculado como un WhatsApp Web más.
 - Según la documentación de WAHA, GOWS envía **texto, imagen y vídeo** a un canal. Desde la
@@ -45,7 +46,7 @@ nunca ha publicado en un canal. Lo que sí es una buena base se detalla en
 
 ## Por qué no hay vía oficial
 
-- **La Cloud API no publica en canales.** Está pensada para mensajes uno a uno con
+- **No hemos encontrado que la Cloud API publique en canales.** Está pensada para mensajes uno a uno con
   plantillas aprobadas. Su API de grupos solo permite grupos de hasta 8 participantes, que
   crea la propia API, con entrada por enlace de invitación
   ([resumen de la Groups API][wa-groups]).
@@ -66,7 +67,7 @@ Datos a 2026-12-11.
 | [Baileys][baileys] | TypeScript (Node) | Ligero: WebSocket, sin navegador | Sí, con las limitaciones del protocolo web (ver Evolution API) | Sí | MIT (según su `package.json`) | Activa: v7.2.1 del 2026-12-11 |
 | [whatsmeow][whatsmeow] | Go | Ligero: WebSocket, sin navegador | Sí: tiene `UploadNewsletter` y `SendMessage` a canales | Sí | MPL-2.0 | Activa (cambios el 2026-12-09); sin versiones etiquetadas |
 | [WAHA][waha] | Capa HTTP sobre varios motores (Docker) | GOWS y NOWEB: ligeros. WEBJS y WPP: navegador entero | Sí: texto, imagen y vídeo en GOWS, NOWEB, WEBJS y WPP ([tabla de motores][waha-engines]) | Sí | Apache-2.0 | Activa: 2026.11.1 del 2026-12-02 |
-| [Evolution API][evolution] | TypeScript (Node), sobre Baileys | Pide Postgres y Redis (según su `.env.example`) | Envío sí, desde el [PR 2296][evo-pr] (2025-12-11), con limitaciones | Sí | Apache-2.0 con condiciones añadidas (aviso de uso y logo del panel) | Activa: 2.3.8 del 2026-11-23 |
+| [Evolution API][evolution] | TypeScript (Node), sobre Baileys | Pide Postgres y Redis (según su `.env.example`) | Envío fusionado en `develop` por el [PR 2296][evo-pr] (2025-12-11), con limitaciones (los canales solo aparecen tras actividad); no verificado en la versión publicada 2.3.8 | Sí | Apache-2.0 con condiciones añadidas (aviso de uso y logo del panel) | Activa: 2.3.8 del 2026-11-23 |
 | [whatsapp-web.js][wwebjs] | JavaScript (Node) | Pesado: arranca un navegador con Puppeteer | Parcial: su código reconoce canales y los lista | Sí | Apache-2.0 | Activa: v1.34.8 del 2026-11-12 |
 
 Notas:
@@ -190,8 +191,10 @@ Del otro proyecto propio se reutilizan **ideas**, no código (otra lengua, otra 
 
 - **Sesión en un volumen** y QR en el registro del contenedor: en WAHA lo trae hecho (volumen
   `.sessions` y panel con QR).
-- **Reconexión automática** con espera corta y reinicio si WhatsApp cierra la sesión: en WAHA
-  se resuelve con la política de reinicio de Docker y el evento `session.status`.
+- **Reconexión automática** con espera corta y reinicio si WhatsApp cierra la sesión: en WAHA,
+  GOWS reconecta solo en las caídas recuperables; si la sesión pasa a `FAILED` (sesión
+  cerrada o bloqueo temporal), el evento `session.status` avisa y hay que escanear un QR
+  nuevo. Reiniciar el contenedor no lo arregla.
 - **Mensaje diario de «sigo vivo»**: sirve para detectar una sesión caída antes de que haga
   falta publicar. DALE puede hacer lo mismo con una comprobación del estado de la sesión
   cada día y un aviso al equipo.
@@ -210,7 +213,7 @@ Todas consultadas el 2026-12-11.
 - [Meta: soporte de la WhatsApp Business Platform][meta-support]: exclusión de negocios y
   usuarios de Cuba.
 - [Resumen de la Groups API de WhatsApp][wa-groups] (fecha de publicación: 2026-11-06): grupos
-  de hasta 8 participantes; la Cloud API no publica en canales.
+  de hasta 8 participantes, creados por la API y con entrada por enlace.
 - [WAHA: canales][waha-channels]: envío a `@newsletter` y aviso de seguridad.
 - [WAHA: motores][waha-engines]: tabla de funciones por motor (canales, imágenes, vídeo).
 - [WAHA: GOWS][waha-gows]: motor sin navegador, volumen de sesiones, evento `session.status`.
