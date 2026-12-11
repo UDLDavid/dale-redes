@@ -47,11 +47,15 @@ Telegram y Facebook.
 
 ## Fase 4: WhatsApp
 
-- Según lo decidido en la fase 0: WAHA en Docker con un número dedicado (envío a grupos y
-  canal, ritmo moderado, alerta si la sesión se cae) o solo el botón «copiar».
+- Primero, una prueba en un canal de pruebas: texto, imagen con pie y formato, con la
+  versión de WAHA que se vaya a desplegar ([whatsapp.md](whatsapp.md#recomendación)).
+- Según lo decidido en la fase 0: WAHA con el motor GOWS en Docker y un número dedicado
+  (publicación en el canal, ritmo moderado, alerta si la sesión se cae) o solo el botón
+  «copiar». El propietario del canal es una cuenta de confianza; el número dedicado entra
+  como administrador.
 - Panel con el estado de la sesión de WhatsApp y reconexión por QR desde la web.
 
-**Hecho cuando** una publicación llega al grupo o canal de pruebas, o el equipo decide
+**Hecho cuando** una publicación llega al canal de pruebas, o el equipo decide
 quedarse con la copia manual.
 
 ## Fase 5: lector, primera versión (Telegram)
