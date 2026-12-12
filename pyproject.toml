@@ -28,3 +28,5 @@ select = ["E", "F", "I", "UP", "B", "DJ"]
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "dale.settings"
 testpaths = ["tests"]
+# whitenoise avisa de que aún no existe estaticos/ (lo crea collectstatic en la imagen)
+filterwarnings = ["ignore:No directory at:UserWarning"]
