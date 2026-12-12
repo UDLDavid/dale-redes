@@ -7,3 +7,6 @@ __pycache__/
 /datos/
 /media/
 .worktrees/
+
+# Instantáneas de la revisión de specs
+docs/superpowers/specs/reviews/*.snap.md

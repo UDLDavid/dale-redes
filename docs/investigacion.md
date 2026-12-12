@@ -1,6 +1,6 @@
 # Investigación de viabilidad
 
-Fecha: 2026-12-11. Las cuotas, precios y permisos de las plataformas cambian a menudo:
+Fecha: 2026-12-11 (sección 7 actualizada el 2026-12-12). Las cuotas, precios y permisos de las plataformas cambian a menudo:
 cada dato lleva su fuente y hay que volver a comprobarlo antes de construir sobre él.
 
 ## 1. Qué se pide
@@ -52,8 +52,13 @@ con las redes mediante contenedores Docker.
 - Hace falta una app en Meta for Developers con el caso de uso de páginas. Si solo sirve
   páginas propias, basta el **acceso estándar** para las personas con un rol en la app,
   sin revisión de Meta ([acceso estándar y avanzado][meta-access]).
-- Permisos: `pages_manage_posts`, `pages_read_engagement` y `pages_show_list`. El token de
-  página puede ser de larga duración.
+- Permisos para publicar: `pages_manage_posts`, `pages_manage_engagement`,
+  `pages_read_engagement` y `pages_read_user_engagement`; `publish_video` solo si se publican
+  vídeos ([Meta][fb-posts], consultado el 2026-12-12). Para listar las páginas y obtener su
+  token se pide además `pages_show_list`, que es la que lista el flujo de Instagram
+  ([Meta][ig-fb-login]); que Facebook solo la exija no lo dice la página de publicar
+  *(no confirmado)*. El token de página puede ser de larga duración. Los pasos están en
+  [redes.md](redes.md#facebook).
 - Las publicaciones de Facebook no admiten negrita ni cursiva: el texto va plano (hay quien
   usa letras Unicode «negritas», que los lectores de pantalla leen mal; no lo
   recomendamos).
@@ -65,8 +70,11 @@ con las redes mediante contenedores Docker.
   cuentas propias basta el acceso estándar ([Meta][ig-overview]).
 - Se publica en dos pasos: se crea un contenedor con la URL **pública** de la imagen y luego
   se publica. Admite carrusel, reels e historias.
-- Límite: 100 publicaciones por API en 24 horas móviles (la misma página dice 50 en otro
-  apartado; se consulta `content_publishing_limit`) ([Meta][ig-publishing]).
+- Límite: la página de publicar dice 100 publicaciones por API en 24 horas móviles en el
+  apartado de requisitos y 50 en 24 horas en el de carruseles, sin aclarar la diferencia
+  ([Meta][ig-publishing], consultado el 2026-12-12). Hasta confirmarlo se cuenta con **50**, y
+  el sistema debe consultar el endpoint `content_publishing_limit` para saber cuánto
+  queda. Véase [redes.md](redes.md#3-requisitos-límites-y-coste).
 - **No hay publicaciones de solo texto.** Consecuencia de diseño: la plantilla debe poder
   generar una **imagen** (una tarjeta con los datos del formulario), no solo un texto.
 - El texto del pie no admite formato; los enlaces no son clicables.
@@ -97,17 +105,21 @@ de cómo resuelve el OAuth de Meta.
 - **Telegram.** Un bot solo lee los grupos donde está y los canales donde es admin. Para
   seguir canales públicos ajenos hace falta un cliente de usuario (Telethon, MTProto) con
   una cuenta dedicada: recibe en tiempo real todo lo que llega a los canales y grupos a
-  los que se une. Es la fuente más rica y la más fácil.
+  los que se une. Es la fuente más rica y la más fácil, pero el lector no empieza por ella:
+  empieza por Instagram y Facebook y Telegram llega después
+  ([decisiones.md](decisiones.md#orden-del-lector)).
 - **Instagram.** Business Discovery devuelve publicaciones recientes (pie, fecha, enlace)
   de cuentas **profesionales**, buscadas por usuario desde la cuenta de DALE. Desde
   septiembre de 2026 Meta oculta los medios de cuentas que desactivaron las descargas o
   que tienen problemas de derechos de autor ([changelog][ig-changelog]). Los clubes y
   federaciones suelen ser cuentas profesionales, así que cubre buena parte. Sin
-  tiempo real: hay que consultar cada cierto tiempo.
+  tiempo real: hay que consultar cada cierto tiempo. La alternativa es un servicio de pago de
+  extracción, con sus riesgos ([redes.md](redes.md#instagram)).
 - **Facebook.** Leer páginas ajenas exige Page Public Content Access, que pasa por la
   revisión de Meta y por verificar la empresa ([Meta][ppca]). Los grupos no se pueden leer
-  por API. Se deja para el final; el *scraping* va contra los términos de Meta y se
-  rompe a menudo.
+  por API. La alternativa, un servicio de pago de extracción, va contra las condiciones de
+  Meta y puede romperse ([redes.md](redes.md#facebook)). Qué vía se elige se decide al
+  empezar la fase 5 ([decisiones.md](decisiones.md#orden-del-lector)).
 
 ## 5. Filtro y LLM
 
@@ -161,22 +173,32 @@ Lo que llega pasa por tres etapas:
 
 ## 7. Preguntas abiertas
 
-1. ¿Qué campos tiene el formulario fijo? (título, fecha, hora, lugar, deporte, descripción,
-   enlace, imagen…). Un ejemplo de publicación real fijaría la plantilla.
-2. ¿Qué cuentas exactas hay en cada red? ¿Canal o grupo en Telegram? WhatsApp: canal
-   (decidido). ¿La cuenta de Instagram ya es profesional y está vinculada a la página de
-   Facebook?
+1. Campos del formulario: **respondida** (2026-12-12): título con emoji del deporte,
+   descripción, uno o varios días con su horario, precios (concepto, monto y moneda), uno o
+   varios lugares con etiqueta, contacto o inscripción, e imagen. Hay un ejemplo inventado en
+   [decisiones.md](decisiones.md#campos-del-formulario).
+2. Cuentas: **respondida** (2026-12-12): hoy DALE solo tiene la de WhatsApp (canal con número
+   dedicado); Instagram y Facebook son las primeras por abrir; Telegram, sin decidir si será
+   canal o grupo. Si la cuenta de Instagram será profesional y estará vinculada a la página,
+   se resuelve al crearla ([redes.md](redes.md#instagram)). Ver
+   [decisiones.md](decisiones.md#cuentas-actuales).
 3. WhatsApp: respondida. Canal y número dedicado; ver [whatsapp.md](whatsapp.md) (vía
    sujeta a la prueba de la fase 4).
-4. ¿Qué fuentes seguir primero? Si la mayoría está en Telegram, el lector arranca allí.
-5. ¿Qué VPS de CPU compartida y con cuánta RAM? ¿Dominio propio?
-6. ¿Licencia del repositorio público?
+4. Fuentes a seguir primero: **respondida** (2026-12-12): Instagram y Facebook, no Telegram.
+   La vía (oficial o servicio de pago) se elige en la fase 5. Ver
+   [decisiones.md](decisiones.md#orden-del-lector).
+5. VPS y dominio: **respondida** (2026-12-12): VPS de CPU compartida aún sin contratar, con 2
+   vCPU y 4 GB de RAM recomendados; hasta tener dominio propio, un subdominio de
+   `cubahelada.com`. Ver [decisiones.md](decisiones.md#servidor).
+6. Licencia: **respondida** (2026-12-12): AGPL-3.0. Ver
+   [decisiones.md](decisiones.md#licencia).
 
 ## Fuentes
 
 - [Meta: niveles de acceso][meta-access] · [Instagram Platform][ig-overview] ·
   [Content Publishing][ig-publishing] · [Business Discovery][ig-bd] ·
-  [Changelog de Instagram][ig-changelog] · [Page Public Content Access][ppca]
+  [Changelog de Instagram][ig-changelog] · [Page Public Content Access][ppca] ·
+  [Publicar en páginas][fb-posts] · [Instagram con inicio de sesión de Facebook][ig-fb-login]
 - [WhatsApp: vía recomendada](whatsapp.md) · [WhatsApp y grupos por API (2026)][wa-groups] ·
   [WAHA: canales][waha-channels]
 - [Postiz][postiz] · [Plataformas de Postiz][postiz-platforms] · [API pública de Postiz][postiz-api]
@@ -188,6 +210,8 @@ Lo que llega pasa por tres etapas:
 [ig-bd]: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/business-discovery
 [ig-changelog]: https://developers.facebook.com/documentation/instagram-platform/changelog
 [ppca]: https://developers.facebook.com/docs/features-reference/page-public-content-access
+[fb-posts]: https://developers.facebook.com/docs/pages-api/posts
+[ig-fb-login]: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/get-started
 [wa-groups]: https://theautomate.ai/blog/whatsapp-api-send-message-to-group/
 [waha-channels]: https://waha.devlike.pro/whatsapp-channels
 [postiz]: https://github.com/gitroomhq/postiz-app
