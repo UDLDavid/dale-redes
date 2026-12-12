@@ -1,0 +1,9 @@
+.git
+.venv
+.env
+docs
+.worktrees
+.superpowers
+__pycache__
+*.pyc
+estaticos
