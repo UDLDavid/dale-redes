@@ -10,3 +10,6 @@ __pycache__/
 
 # Instantáneas de la revisión de specs
 docs/superpowers/specs/reviews/*.snap.md
+
+# Estáticos recogidos por collectstatic
+estaticos/
