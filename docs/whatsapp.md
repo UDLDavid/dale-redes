@@ -204,7 +204,8 @@ Del otro proyecto propio se reutilizan **ideas**, no código (otra lengua, otra 
   reintentos de descifrado) indica que la vía no oficial funciona en producción con
   mantenimiento, no sin él.
 
-No se reutiliza su lector de grupos: el lector de DALE (fase 5) empieza por Telegram.
+No se reutiliza su lector de grupos: el lector de DALE (fase 5) empieza por Instagram y Facebook
+([decisiones.md](decisiones.md#orden-del-lector)).
 
 ## Fuentes
 

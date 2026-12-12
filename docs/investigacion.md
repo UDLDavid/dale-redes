@@ -1,6 +1,6 @@
 # Investigación de viabilidad
 
-Fecha: 2026-12-11. Las cuotas, precios y permisos de las plataformas cambian a menudo:
+Fecha: 2026-12-11 (sección 7 actualizada el 2026-12-12). Las cuotas, precios y permisos de las plataformas cambian a menudo:
 cada dato lleva su fuente y hay que volver a comprobarlo antes de construir sobre él.
 
 ## 1. Qué se pide
@@ -97,17 +97,21 @@ de cómo resuelve el OAuth de Meta.
 - **Telegram.** Un bot solo lee los grupos donde está y los canales donde es admin. Para
   seguir canales públicos ajenos hace falta un cliente de usuario (Telethon, MTProto) con
   una cuenta dedicada: recibe en tiempo real todo lo que llega a los canales y grupos a
-  los que se une. Es la fuente más rica y la más fácil.
+  los que se une. Es la fuente más rica y la más fácil, pero el lector no empieza por ella:
+  empieza por Instagram y Facebook y Telegram llega después
+  ([decisiones.md](decisiones.md#orden-del-lector)).
 - **Instagram.** Business Discovery devuelve publicaciones recientes (pie, fecha, enlace)
   de cuentas **profesionales**, buscadas por usuario desde la cuenta de DALE. Desde
   septiembre de 2026 Meta oculta los medios de cuentas que desactivaron las descargas o
   que tienen problemas de derechos de autor ([changelog][ig-changelog]). Los clubes y
   federaciones suelen ser cuentas profesionales, así que cubre buena parte. Sin
-  tiempo real: hay que consultar cada cierto tiempo.
+  tiempo real: hay que consultar cada cierto tiempo. La alternativa es un servicio de pago de
+  extracción, con sus riesgos ([redes.md](redes.md#instagram)).
 - **Facebook.** Leer páginas ajenas exige Page Public Content Access, que pasa por la
   revisión de Meta y por verificar la empresa ([Meta][ppca]). Los grupos no se pueden leer
-  por API. Se deja para el final; el *scraping* va contra los términos de Meta y se
-  rompe a menudo.
+  por API. La alternativa, un servicio de pago de extracción, va contra las condiciones de
+  Meta y puede romperse ([redes.md](redes.md#facebook)). Qué vía se elige se decide al
+  empezar la fase 5 ([decisiones.md](decisiones.md#orden-del-lector)).
 
 ## 5. Filtro y LLM
 
@@ -161,16 +165,25 @@ Lo que llega pasa por tres etapas:
 
 ## 7. Preguntas abiertas
 
-1. ¿Qué campos tiene el formulario fijo? (título, fecha, hora, lugar, deporte, descripción,
-   enlace, imagen…). Un ejemplo de publicación real fijaría la plantilla.
-2. ¿Qué cuentas exactas hay en cada red? ¿Canal o grupo en Telegram? WhatsApp: canal
-   (decidido). ¿La cuenta de Instagram ya es profesional y está vinculada a la página de
-   Facebook?
+1. Campos del formulario: **respondida** (2026-12-12): título con emoji del deporte,
+   descripción, uno o varios días con su horario, precios (concepto, monto y moneda), uno o
+   varios lugares con etiqueta, contacto o inscripción, e imagen. Hay un ejemplo inventado en
+   [decisiones.md](decisiones.md#campos-del-formulario).
+2. Cuentas: **respondida** (2026-12-12): hoy DALE solo tiene la de WhatsApp (canal con número
+   dedicado); Instagram y Facebook son las primeras por abrir; Telegram, sin decidir si será
+   canal o grupo. Si la cuenta de Instagram será profesional y estará vinculada a la página,
+   se resuelve al crearla ([redes.md](redes.md#instagram)). Ver
+   [decisiones.md](decisiones.md#cuentas-actuales).
 3. WhatsApp: respondida. Canal y número dedicado; ver [whatsapp.md](whatsapp.md) (vía
    sujeta a la prueba de la fase 4).
-4. ¿Qué fuentes seguir primero? Si la mayoría está en Telegram, el lector arranca allí.
-5. ¿Qué VPS de CPU compartida y con cuánta RAM? ¿Dominio propio?
-6. ¿Licencia del repositorio público?
+4. Fuentes a seguir primero: **respondida** (2026-12-12): Instagram y Facebook, no Telegram.
+   La vía (oficial o servicio de pago) se elige en la fase 5. Ver
+   [decisiones.md](decisiones.md#orden-del-lector).
+5. VPS y dominio: **respondida** (2026-12-12): VPS de CPU compartida aún sin contratar, con 2
+   vCPU y 4 GB de RAM recomendados; hasta tener dominio propio, un subdominio de
+   `cubahelada.com`. Ver [decisiones.md](decisiones.md#servidor).
+6. Licencia: **respondida** (2026-12-12): AGPL-3.0. Ver
+   [decisiones.md](decisiones.md#licencia).
 
 ## Fuentes
 

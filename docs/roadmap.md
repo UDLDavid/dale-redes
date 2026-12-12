@@ -7,14 +7,16 @@ datos reales (calibrar el lector). El razonamiento está en
 
 ## Fase 0: decisiones y cuentas (antes de programar)
 
-- Responder las preguntas abiertas de la investigación: campos del formulario, cuentas de
-  cada red, postura sobre WhatsApp y fuentes a seguir.
-- Crear el bot de Telegram y la app de Meta (acceso estándar) y comprobar que la cuenta de
-  Instagram es profesional y está vinculada a la página.
-- Elegir el VPS y el dominio.
+- **Hecho:** licencia (AGPL-3.0), dominio (un subdominio de `cubahelada.com`), postura sobre
+  WhatsApp (canal y número dedicado), campos del formulario y orden del lector (Instagram y
+  Facebook primero). Todo está en [decisiones.md](decisiones.md).
+- **Pendiente:** contratar el VPS (se recomiendan 2 vCPU y 4 GB de RAM) y crear las cuentas.
+  Hoy DALE solo tiene la de WhatsApp. Primero Instagram y Facebook: la app de Meta con acceso
+  estándar y la cuenta de Instagram profesional vinculada a la página. Después, el bot de
+  Telegram, cuando se decida si es canal o grupo. La guía está en [redes.md](redes.md).
 
-**Hecho cuando** hay un ejemplo real de publicación y credenciales de prueba para
-Telegram y Facebook.
+**Hecho cuando** el VPS está contratado y hay credenciales de prueba para Facebook e
+Instagram (y para Telegram, si ya se decidió el canal o el grupo).
 
 ## Fase 1: esqueleto y publicador en borrador
 
@@ -59,14 +61,20 @@ Telegram y Facebook.
 **Hecho cuando** una publicación llega al canal de pruebas, o el equipo decide
 quedarse con la copia manual.
 
-## Fase 5: lector, primera versión (Telegram)
+## Fase 5: lector, primera versión (Instagram y Facebook)
 
-- Contenedor Telethon con una cuenta dedicada que se une a los canales y grupos elegidos.
-- Tabla de fuentes con filtros por palabra clave o expresión regular.
+- Empezar eligiendo la vía con [redes.md](redes.md) delante: la oficial (Business Discovery
+  para Instagram; Page Public Content Access para Facebook, con revisión de Meta y empresa
+  verificada) o un servicio de pago de extracción (Apify, como ejemplo). Se anota la
+  elección en [decisiones.md](decisiones.md).
+- Conector de la vía elegida y tabla de fuentes con filtros por palabra clave o expresión
+  regular.
+- Lectura de flyers: si una fuente publica el evento en una imagen, un modelo que lea
+  imágenes (DeepSeek) saca los datos. Primero se comprueba con flyers reales.
 - Clasificación con DeepSeek (salida JSON) y bandeja de propuestas en la web: aceptar
   (abre el formulario relleno), corregir o descartar.
 
-**Hecho cuando** las propuestas de un día real llegan a la bandeja.
+**Hecho cuando** las propuestas de un día real de Instagram y Facebook llegan a la bandeja.
 
 ## Fase 6: calibrar
 
@@ -81,12 +89,14 @@ datos.
 
 ## Fase 7: más fuentes
 
-- Instagram por Business Discovery (cuentas profesionales, consulta periódica).
-- Facebook solo si compensa el trámite de Page Public Content Access (revisión de Meta y
-  empresa verificada).
+- Telegram con Telethon: contenedor con una cuenta dedicada que se une a los canales y
+  grupos elegidos.
+- Facebook por la vía oficial (Page Public Content Access: revisión de Meta y empresa
+  verificada), solo si compensa el trámite y no se eligió ya en la fase 5.
 
 ## Fuera del alcance por ahora
 
 - Roles y permisos finos (se pidió «sistema de usuarios, permisos no tanto»).
 - Métricas de alcance de lo publicado.
-- *Scraping* de Facebook o Instagram fuera de las API oficiales.
+- Nota: un servicio de pago de extracción para leer Instagram y Facebook ya no está fuera
+  del alcance: es una de las dos vías que se deciden en la fase 5.
