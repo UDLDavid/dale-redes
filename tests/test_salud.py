@@ -1,6 +1,7 @@
 import time
 
 import pytest
+from django.core.exceptions import ImproperlyConfigured
 from django.db import OperationalError, connection
 
 from salud.views import comprobar_base, salud
@@ -30,6 +31,15 @@ def test_comprobar_base_con_error_devuelve_false(monkeypatch):
         raise OperationalError("la base no responde")
 
     monkeypatch.setattr(connection, "cursor", cursor_roto)
+    assert comprobar_base() is False
+
+
+@pytest.mark.django_db(transaction=True)
+def test_comprobar_base_con_configuracion_incompleta_devuelve_false(monkeypatch):
+    def cursor_sin_configurar(*args, **kwargs):
+        raise ImproperlyConfigured("settings.DATABASES is improperly configured")
+
+    monkeypatch.setattr(connection, "cursor", cursor_sin_configurar)
     assert comprobar_base() is False
 
 

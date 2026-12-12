@@ -18,7 +18,9 @@ if not SECRET_KEY:
     else:
         raise ImproperlyConfigured("Falta DJANGO_SECRET_KEY (obligatoria con DJANGO_DEBUG apagado)")
 
-ALLOWED_HOSTS = leer_lista("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1")
+# localhost y 127.0.0.1 siempre van: el healthcheck de Compose pide http://127.0.0.1:8000/salud/
+# desde dentro del contenedor y, sin ellos, Django respondería 400 y `web` nunca estaría sano.
+ALLOWED_HOSTS = list(dict.fromkeys([*leer_lista("DJANGO_ALLOWED_HOSTS"), "localhost", "127.0.0.1"]))
 CSRF_TRUSTED_ORIGINS = leer_lista("DJANGO_CSRF_TRUSTED_ORIGINS")
 
 INSTALLED_APPS = [

@@ -1,4 +1,5 @@
 from django.contrib.auth.decorators import login_not_required
+from django.core.exceptions import ImproperlyConfigured
 from django.db import Error, connection, transaction
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
@@ -8,14 +9,15 @@ def comprobar_base(consulta: str = "SELECT 1", espera_ms: int = 3000) -> bool:
     """Ejecuta una consulta trivial con tiempo de espera; False si la base falla o se cuelga.
 
     El tiempo de espera es local a la transacción (`SET LOCAL`): no afecta a migraciones
-    ni a otras consultas.
+    ni a otras consultas. Una configuración de base incompleta también cuenta como fallo.
     """
     try:
         with transaction.atomic(), connection.cursor() as cursor:
             cursor.execute(f"SET LOCAL statement_timeout = {int(espera_ms)}")
             cursor.execute(consulta)
             cursor.fetchone()
-    except Error:
+    except (Error, ImproperlyConfigured):
+        # ImproperlyConfigured: configuración de la base incompleta (p. ej. POSTGRES_DB vacío)
         return False
     return True
 

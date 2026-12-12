@@ -1,3 +1,4 @@
+import ast
 import subprocess
 import sys
 from zoneinfo import ZoneInfo
@@ -63,6 +64,39 @@ def test_sin_clave_y_sin_debug_no_arranca(entorno_minimo):
 def test_con_debug_arranca_sin_clave(entorno_minimo):
     r = _arrancar({**entorno_minimo, "DJANGO_DEBUG": "1"})
     assert r.returncode == 0, r.stderr
+
+
+@pytest.mark.parametrize(
+    ("variable", "esperados"),
+    [
+        ("dale.example.org", ["dale.example.org", "localhost", "127.0.0.1"]),
+        ("dale.example.org,localhost", ["dale.example.org", "localhost", "127.0.0.1"]),
+    ],
+)
+def test_allowed_hosts_siempre_incluye_loopback_para_la_salud_interna(
+    entorno_minimo, variable, esperados
+):
+    r = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "import django; django.setup(); "
+            "from django.conf import settings; "
+            "print(settings.ALLOWED_HOSTS)",
+        ],
+        env={
+            **entorno_minimo,
+            "DJANGO_SETTINGS_MODULE": "dale.settings",
+            "DJANGO_ALLOWED_HOSTS": variable,
+            "DJANGO_DEBUG": "0",
+            "DJANGO_SECRET_KEY": "clave-de-prueba",
+        },
+        capture_output=True,
+        text=True,
+    )
+    assert r.returncode == 0, r.stderr
+    hosts = ast.literal_eval(r.stdout.strip())
+    assert hosts == esperados
 
 
 def test_zona_horaria_de_la_habana_disponible():
