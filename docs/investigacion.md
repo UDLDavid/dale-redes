@@ -52,8 +52,13 @@ con las redes mediante contenedores Docker.
 - Hace falta una app en Meta for Developers con el caso de uso de páginas. Si solo sirve
   páginas propias, basta el **acceso estándar** para las personas con un rol en la app,
   sin revisión de Meta ([acceso estándar y avanzado][meta-access]).
-- Permisos: `pages_manage_posts`, `pages_read_engagement` y `pages_show_list`. El token de
-  página puede ser de larga duración.
+- Permisos para publicar: `pages_manage_posts`, `pages_manage_engagement`,
+  `pages_read_engagement` y `pages_read_user_engagement`; `publish_video` solo si se publican
+  vídeos ([Meta][fb-posts], consultado el 2026-12-12). Para listar las páginas y obtener su
+  token se pide además `pages_show_list`, que es la que lista el flujo de Instagram
+  ([Meta][ig-fb-login]); que Facebook solo la exija no lo dice la página de publicar
+  *(no confirmado)*. El token de página puede ser de larga duración. Los pasos están en
+  [redes.md](redes.md#facebook).
 - Las publicaciones de Facebook no admiten negrita ni cursiva: el texto va plano (hay quien
   usa letras Unicode «negritas», que los lectores de pantalla leen mal; no lo
   recomendamos).
@@ -65,8 +70,11 @@ con las redes mediante contenedores Docker.
   cuentas propias basta el acceso estándar ([Meta][ig-overview]).
 - Se publica en dos pasos: se crea un contenedor con la URL **pública** de la imagen y luego
   se publica. Admite carrusel, reels e historias.
-- Límite: 100 publicaciones por API en 24 horas móviles (la misma página dice 50 en otro
-  apartado; se consulta `content_publishing_limit`) ([Meta][ig-publishing]).
+- Límite: la página de publicar dice 100 publicaciones por API en 24 horas móviles en el
+  apartado de requisitos y 50 en 24 horas en el de carruseles, sin aclarar la diferencia
+  ([Meta][ig-publishing], consultado el 2026-12-12). Hasta confirmarlo se cuenta con **50**, y
+  el sistema debe consultar el endpoint `content_publishing_limit` para saber cuánto
+  queda. Véase [redes.md](redes.md#3-requisitos-límites-y-coste).
 - **No hay publicaciones de solo texto.** Consecuencia de diseño: la plantilla debe poder
   generar una **imagen** (una tarjeta con los datos del formulario), no solo un texto.
 - El texto del pie no admite formato; los enlaces no son clicables.
@@ -189,7 +197,8 @@ Lo que llega pasa por tres etapas:
 
 - [Meta: niveles de acceso][meta-access] · [Instagram Platform][ig-overview] ·
   [Content Publishing][ig-publishing] · [Business Discovery][ig-bd] ·
-  [Changelog de Instagram][ig-changelog] · [Page Public Content Access][ppca]
+  [Changelog de Instagram][ig-changelog] · [Page Public Content Access][ppca] ·
+  [Publicar en páginas][fb-posts] · [Instagram con inicio de sesión de Facebook][ig-fb-login]
 - [WhatsApp: vía recomendada](whatsapp.md) · [WhatsApp y grupos por API (2026)][wa-groups] ·
   [WAHA: canales][waha-channels]
 - [Postiz][postiz] · [Plataformas de Postiz][postiz-platforms] · [API pública de Postiz][postiz-api]
@@ -201,6 +210,8 @@ Lo que llega pasa por tres etapas:
 [ig-bd]: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/business-discovery
 [ig-changelog]: https://developers.facebook.com/documentation/instagram-platform/changelog
 [ppca]: https://developers.facebook.com/docs/features-reference/page-public-content-access
+[fb-posts]: https://developers.facebook.com/docs/pages-api/posts
+[ig-fb-login]: https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/get-started
 [wa-groups]: https://theautomate.ai/blog/whatsapp-api-send-message-to-group/
 [waha-channels]: https://waha.devlike.pro/whatsapp-channels
 [postiz]: https://github.com/gitroomhq/postiz-app
