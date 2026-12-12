@@ -3,7 +3,7 @@
 Herramienta para que el equipo de DALE gestione sus publicaciones en redes sociales y
 descubra eventos deportivos leyendo otras redes.
 
-Estado: **investigación y diseño**. Aún no hay código.
+Estado: **esqueleto en marcha** (Django, Postgres y CI). Aún no hay pantallas.
 
 Licencia: [AGPL-3.0](LICENSE).
 
@@ -28,6 +28,31 @@ Licencia: [AGPL-3.0](LICENSE).
   publicar y para leer, con fuentes y fecha de consulta.
 - [Decisiones](docs/decisiones.md): las respuestas de la fase 0 (licencia, dominio,
   servidor, WhatsApp, cuentas, orden del lector y campos del formulario).
+
+## Desarrollo
+
+Hace falta Docker con Compose.
+
+```bash
+cp .env.example .env
+docker compose up
+```
+
+La web queda en <http://127.0.0.1:8000/salud/>, que responde `{"ok": true}` si la web y la
+base funcionan. Solo escucha en `127.0.0.1`; el puerto se cambia con `PUERTO` en `.env`.
+
+Para pasar las pruebas hace falta [uv](https://docs.astral.sh/uv/) y un Postgres. Uno
+desechable, en un puerto libre:
+
+```bash
+docker run -d --rm --name dale-pg-pruebas -e POSTGRES_USER=dale -e POSTGRES_PASSWORD=dale \
+  -e POSTGRES_DB=dale -p 127.0.0.1:55440:5432 postgres:17
+export POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=55440 POSTGRES_USER=dale POSTGRES_PASSWORD=dale \
+  POSTGRES_DB=dale DJANGO_DEBUG=1 DJANGO_SECRET_KEY=pruebas
+uv run pytest
+uv run ruff check . && uv run ruff format --check .
+docker stop dale-pg-pruebas
+```
 
 ## Resumen de la investigación
 

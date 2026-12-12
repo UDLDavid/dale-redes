@@ -1,0 +1,32 @@
+[project]
+name = "dale-redes"
+version = "0.1.0"
+description = "Publicador y lector de redes sociales para el equipo de DALE"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.2,<5.3",
+    "psycopg[binary]>=3.2",
+    "gunicorn",
+    "whitenoise",
+    "tzdata",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "pytest-django",
+    "ruff",
+]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "DJ"]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "dale.settings"
+testpaths = ["tests"]
+# whitenoise avisa de que aún no existe estaticos/ (lo crea collectstatic en la imagen)
+filterwarnings = ["ignore:No directory at:UserWarning"]
