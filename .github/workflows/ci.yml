@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: dale
+          POSTGRES_PASSWORD: dale
+          POSTGRES_DB: dale
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: dale
+      POSTGRES_PASSWORD: dale
+      POSTGRES_DB: dale
+      DJANGO_DEBUG: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Comprobar que uv.lock está al día
+        run: uv lock --check
+      - name: Instalar dependencias
+        run: uv sync --frozen
+      - name: ruff check
+        run: uv run ruff check .
+      - name: ruff format
+        run: uv run ruff format --check .
+      - name: Pruebas
+        run: uv run pytest
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Preparar .env de desarrollo
+        run: cp .env.example .env
+      - name: Construir y arrancar con Docker Compose
+        run: docker compose up -d --build --wait
+      - name: Arranque de humo
+        run: |
+          if ! curl -fsS http://127.0.0.1:8000/salud/; then
+            docker compose logs
+            exit 1
+          fi
+      - name: Parar y borrar
+        if: always()
+        run: docker compose down -v
