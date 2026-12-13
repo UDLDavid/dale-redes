@@ -8,8 +8,8 @@ La página `/privacidad/` decía que DALE es «la herramienta interna de un equi
 mencionaba los anuncios recogidos de otras redes ni el servicio de inteligencia artificial
 que los lee. DALE es una cartelera de eventos deportivos de Cuba: el equipo publica en su web
 y en sus redes los anuncios de gimnasios, clubes y organizaciones, y el lector (fase 5)
-recogerá anuncios de Facebook, Instagram y grupos de mensajería (WhatsApp y Telegram, en
-fases posteriores). Meta revisará la app con esta URL, así que la página tiene que describir
+recogerá anuncios de Facebook, Instagram y, en fases posteriores, grupos de WhatsApp y
+Telegram. Meta revisará la app con esta URL, así que la página tiene que describir
 lo que DALE hace.
 
 ## Objetivos
@@ -34,9 +34,10 @@ lo que DALE hace.
 - No prometer nada que deje de ser verdad con anuncios de pago: la única garantía es que la
   aplicación no usa analítica de terceros.
 - **No nombrar WhatsApp como fuente.** Leer sus grupos exige un cliente no oficial, que
-  WhatsApp prohíbe ([whatsapp.md](../../whatsapp.md)), y Meta revisa esta URL. La página dice
-  «grupos de mensajería», que cubre WhatsApp y Telegram (decisión de la persona,
-  2026-12-13, hallazgos R1-01 y R1-02 de la revisión).
+  WhatsApp prohíbe ([whatsapp.md](../../whatsapp.md)), y Meta revisa esta URL. La página habla
+  de «las redes sociales», sin nombrar ninguna como fuente: cubre todas las previstas y no
+  hay que tocarla con cada fuente nueva (decisión de la persona, 2026-12-13, hallazgos
+  R1-01 y R1-02 de la revisión).
 
 ## Enfoques
 
@@ -57,8 +58,8 @@ es la herramienta interna con la que el equipo de DALE prepara y publica esos an
 
 **Qué datos guarda** (`datos`)
 - Las cuentas de los miembros del equipo.
-- Los anuncios: los que escribe el equipo y los que recoge de publicaciones públicas de
-  gimnasios, clubes y organizaciones en Facebook, Instagram y grupos de mensajería. Pueden
+- Los anuncios: los que escribe el equipo y los que recoge de las redes sociales, en
+  publicaciones públicas y grupos de gimnasios, clubes y organizaciones deportivas. Pueden
   incluir el nombre de la organización, imágenes y los datos de contacto que se publicaron
   para difundir el evento. De los grupos, DALE solo guarda los mensajes que anuncian un
   evento.
@@ -97,8 +98,8 @@ Fecha: «Última actualización: 13 de diciembre de 2026.»
 - Nueva: la página menciona el servicio de inteligencia artificial.
 - Nueva: la página no menciona la publicidad: sin distinguir mayúsculas, no aparecen
   «publicidad», «publicitari» ni «de pago».
-- Nueva: la página no nombra WhatsApp (sin distinguir mayúsculas) y sí dice «grupos de
-  mensajería».
+- Nueva: la página no nombra WhatsApp ni Telegram (sin distinguir mayúsculas) y dice que
+  los anuncios se recogen «de las redes sociales».
 - Siguen las de 200, HEAD, POST 405, correo, `#borrar-datos` con «30 días», sin recursos
   externos y HTTPS detrás de Caddy.
 
