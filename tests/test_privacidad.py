@@ -1,4 +1,4 @@
-from django.test import override_settings
+from django.test import Client, override_settings
 from django.urls import reverse
 
 
@@ -19,8 +19,10 @@ def test_head_responde_200(client):
     assert client.head("/privacidad/").status_code == 200
 
 
-def test_post_no_se_permite(client):
-    assert client.post("/privacidad/").status_code == 405
+def test_post_no_se_permite():
+    # Con el CSRF activo, como en producción: debe dar 405 (método no permitido), no 403.
+    cliente = Client(enforce_csrf_checks=True)
+    assert cliente.post("/privacidad/").status_code == 405
 
 
 def test_seccion_de_borrado_con_su_compromiso(client):

@@ -76,26 +76,27 @@ Debe imprimir la IP del servidor. Caddy no consigue el certificado hasta que el 
 ## 2. Clonar el repositorio
 
 ```bash
-sudo mkdir -p /srv/apps && sudo chown "$USER" /srv/apps
+# Solo en un servidor nuevo: si /srv/apps ya existe (otros servicios), no se toca su dueño
+[ -d /srv/apps ] || { sudo mkdir -p /srv/apps && sudo chown "$USER" /srv/apps; }
 git clone https://github.com/UDLDavid/dale-redes.git /srv/apps/dale
 cd /srv/apps/dale
 ```
 
 ## 3. Crear el `.env`
 
-Con `umask 077` el archivo queda con permisos `600`. Las dos claves se generan con `openssl rand` y
+El `.env` se crea con `umask 077` dentro de un paréntesis, así que queda con permisos `600` sin
+cambiar la máscara del resto de la sesión. Las dos claves se generan con `openssl rand` y
 van del generador al archivo sin pasar por la pantalla. Cambia el dominio y el correo de contacto
 por los tuyos antes de pegar:
 
 ```bash
 cd /srv/apps/dale
-umask 077
-cp .env.example .env
+(umask 077 && cp .env.example .env)
 
 DOMINIO=dale.cubahelada.com
 CONTACTO=correo-de-contacto@tu-dominio.example   # el correo público de /privacidad/
 
-poner() {  # poner CLAVE VALOR: sustituye la línea CLAVE=... del .env
+poner() {  # poner CLAVE VALOR: sustituye la línea CLAVE=... del .env (el valor sin | ni &)
   sed -i "s|^$1=.*|$1=$2|" .env
 }
 poner DJANGO_DEBUG 0
@@ -154,7 +155,9 @@ dale.cubahelada.com {
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
-		Referrer-Policy no-referrer
+		# same-origin, no no-referrer: con no-referrer los formularios envían «Origin: null»
+		# y el CSRF de Django los rechaza (403 al iniciar sesión).
+		Referrer-Policy same-origin
 		-Server
 	}
 	# Sin registro de peticiones: las cabeceras llevan la cookie de sesión.
@@ -181,7 +184,9 @@ dale.cubahelada.com {
 	header {
 		Strict-Transport-Security "max-age=31536000"
 		X-Content-Type-Options nosniff
-		Referrer-Policy no-referrer
+		# same-origin, no no-referrer: con no-referrer los formularios envían «Origin: null»
+		# y el CSRF de Django los rechaza (403 al iniciar sesión).
+		Referrer-Policy same-origin
 		-Server
 	}
 	# Sin registro de peticiones: las cabeceras llevan la cookie de sesión.
@@ -229,8 +234,7 @@ con esas tablas. Por eso se arranca primero solo `db`.
 
 ```bash
 cd /srv/apps/dale
-umask 077
-docker compose exec -T db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > dale.dump
+(umask 077 && docker compose exec -T db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > dale.dump)
 ```
 
 Llévalo al nuevo con `scp` (el volcado contiene datos y tokens: bórralo de los dos lados al terminar).
