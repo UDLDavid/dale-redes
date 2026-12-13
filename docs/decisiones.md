@@ -30,6 +30,8 @@ en [investigacion.md](investigacion.md).
   [investigacion.md](investigacion.md#6-arquitectura-propuesta)).
 - **Fecha:** 2026-12-12.
 - **Pendiente:** elegir proveedor y contratarlo (fase 0 del [roadmap](roadmap.md)).
+- **Cambio (2026-12-13):** DALE está desplegado en el VPS actual, detrás de su Caddy (guía en
+  [despliegue.md](despliegue.md)). Ya no hace falta contratar otro.
 
 ## WhatsApp
 
