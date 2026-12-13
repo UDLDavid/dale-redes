@@ -29,16 +29,29 @@ eventos concentrados, usuarios, suscripciones a eventos y notificaciones.
   - el evento se guarda aparte, y de él salen las publicaciones de cada red, para que la web
     pública reutilice los mismos eventos;
   - las imágenes subidas se guardan en un volumen y se sirven en una URL pública (Instagram
-    solo acepta un JPEG en una URL pública);
-  - copias de seguridad diarias de Postgres y de las imágenes.
+    solo acepta un JPEG en una URL pública), con un nombre que no se pueda adivinar, porque
+    las de los borradores aún no se han decidido publicar; la migración de
+    [despliegue.md](../../despliegue.md) pasa a copiar también ese volumen;
+  - copias de seguridad diarias de Postgres y de las imágenes, y una copia aparte del `.env`
+    (con sus claves), sin la que una restauración no arranca.
 - **Fase 2, Telegram.** Añadir los avisos al equipo cuando un envío falla.
 - **Fase 3, Meta.** Añadir:
-  - los tokens cifrados en la base de datos, con aviso cuando estén por caducar;
-  - el botón «publicar en todas»;
+  - los tokens cifrados en la base de datos, con aviso cuando estén por caducar; la clave de
+    cifrado entra en las copias del `.env` y en la migración como obligatoria, porque sin
+    ella los tokens no se descifran;
+  - el botón «publicar en todas»: las redes conectadas en ese momento; WhatsApp entra cuando
+    la fase 4 lo conecte, y si se queda en la copia manual, queda fuera;
   - Threads y Bluesky como opcionales.
-- **Fases 4 a 6:** sin cambios de fondo.
-- **Fase 7, más fuentes.** Añadir la lectura de grupos de WhatsApp con WAHA, con el número
-  dedicado unido a los grupos elegidos y el riesgo de [whatsapp.md](../../whatsapp.md).
+  - La fase deja de pedir la URL pública de imágenes: ya la da la fase 1.
+- **Fases 4 y 6:** sin cambios de fondo.
+- **Fase 5, lector.** Antes de leer fuentes ajenas y de pedir la revisión de Meta, se amplía
+  la política de privacidad para cubrir lo que se lee de páginas y cuentas de terceros.
+- **Fase 7, más fuentes.** Añadir la lectura de grupos de WhatsApp con WAHA (si la fase 4 se
+  quedó con la copia manual, WAHA se despliega aquí solo para leer), con un número distinto
+  del que publica en el canal: [whatsapp.md](../../whatsapp.md) pide que ese solo publique, y
+  un bloqueo por leer grupos no debe llevarse la publicación. Si el equipo decide usar el
+  mismo número, el roadmap dice que arriesga la publicación. La política de privacidad se
+  amplía a los mensajes de grupos antes de leerlos.
 - **Fase 8, nueva: web pública.** Cartelera de eventos, usuarios, suscripciones a eventos y
   notificaciones, en el mismo proyecto Django para reutilizar los eventos. Al construirla se
   amplía la política de privacidad.
@@ -67,8 +80,13 @@ eventos concentrados, usuarios, suscripciones a eventos y notificaciones.
 
 ## Para quien construya
 
-- Cada fase conserva su «Hecho cuando». La fase 8 lleva uno nuevo: un visitante ve la
-  cartelera y se suscribe a un evento.
+- Cada fase conserva su «Hecho cuando», con estos cambios:
+  - la fase 0 deja de pedir el VPS: solo las credenciales de prueba;
+  - la fase 1 añade sus piezas nuevas (evento aparte, imágenes servidas y copias), para que
+    no se cierre sin ellas aunque aún no tengan issue;
+  - la fase 7 lleva uno nuevo: las propuestas de un grupo de WhatsApp elegido llegan a la
+    bandeja;
+  - la fase 8 lleva uno nuevo: un visitante ve la cartelera y se suscribe a un evento.
 - En la fase 1, los issues abiertos (#7 a #10) se citan junto a su pieza.
 - «Fuera del alcance por ahora» se queda con los roles finos y las métricas.
 - Hecho cuando el roadmap cumple los objetivos, `decisiones.md` tiene la entrada nueva, el
