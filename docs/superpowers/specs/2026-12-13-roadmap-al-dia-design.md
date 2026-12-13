@@ -44,14 +44,15 @@ eventos concentrados, usuarios, suscripciones a eventos y notificaciones.
   - Threads y Bluesky como opcionales.
   - La fase deja de pedir la URL pública de imágenes: ya la da la fase 1.
 - **Fases 4 y 6:** sin cambios de fondo.
-- **Fase 5, lector.** Antes de leer fuentes ajenas y de pedir la revisión de Meta, se amplía
-  la política de privacidad para cubrir lo que se lee de páginas y cuentas de terceros.
+- **Fase 5, lector.** La política de privacidad ya cubre la lectura de redes sociales y el
+  servicio de IA (#14). Antes de leer fuentes ajenas y de pedir la revisión de Meta, se
+  comprueba que siga describiendo lo que el lector hace y se corrige si no.
 - **Fase 7, más fuentes.** Añadir la lectura de grupos de WhatsApp con WAHA (si la fase 4 se
   quedó con la copia manual, WAHA se despliega aquí solo para leer), con un número distinto
   del que publica en el canal: [whatsapp.md](../../whatsapp.md) pide que ese solo publique, y
   un bloqueo por leer grupos no debe llevarse la publicación. Si el equipo decide usar el
-  mismo número, el roadmap dice que arriesga la publicación. La política de privacidad se
-  amplía a los mensajes de grupos antes de leerlos.
+  mismo número, el roadmap dice que arriesga la publicación. Antes de leer grupos se comprueba
+  que la política (que ya habla de grupos, sin nombrar la red) siga siendo exacta.
 - **Fase 8, nueva: web pública.** Cartelera de eventos, usuarios, suscripciones a eventos y
   notificaciones, en el mismo proyecto Django para reutilizar los eventos. Al construirla se
   amplía la política de privacidad.
