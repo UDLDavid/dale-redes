@@ -8,8 +8,9 @@ La página `/privacidad/` decía que DALE es «la herramienta interna de un equi
 mencionaba los anuncios recogidos de otras redes ni el servicio de inteligencia artificial
 que los lee. DALE es una cartelera de eventos deportivos de Cuba: el equipo publica en su web
 y en sus redes los anuncios de gimnasios, clubes y organizaciones, y el lector (fase 5)
-recogerá anuncios de Facebook, Instagram y grupos de WhatsApp. Meta revisará la app con esta
-URL, así que la página tiene que describir lo que DALE hace.
+recogerá anuncios de Facebook, Instagram y grupos de mensajería (WhatsApp y Telegram, en
+fases posteriores). Meta revisará la app con esta URL, así que la página tiene que describir
+lo que DALE hace.
 
 ## Objetivos
 
@@ -32,6 +33,10 @@ URL, así que la página tiene que describir lo que DALE hace.
   casos.
 - No prometer nada que deje de ser verdad con anuncios de pago: la única garantía es que la
   aplicación no usa analítica de terceros.
+- **No nombrar WhatsApp como fuente.** Leer sus grupos exige un cliente no oficial, que
+  WhatsApp prohíbe ([whatsapp.md](../../whatsapp.md)), y Meta revisa esta URL. La página dice
+  «grupos de mensajería», que cubre WhatsApp y Telegram (decisión de la persona,
+  2026-12-13, hallazgos R1-01 y R1-02 de la revisión).
 
 ## Enfoques
 
@@ -53,29 +58,31 @@ es la herramienta interna con la que el equipo de DALE prepara y publica esos an
 **Qué datos guarda** (`datos`)
 - Las cuentas de los miembros del equipo.
 - Los anuncios: los que escribe el equipo y los que recoge de publicaciones públicas de
-  gimnasios, clubes y organizaciones en Facebook, Instagram y grupos de WhatsApp. Pueden
+  gimnasios, clubes y organizaciones en Facebook, Instagram y grupos de mensajería. Pueden
   incluir el nombre de la organización, imágenes y los datos de contacto que se publicaron
   para difundir el evento. De los grupos, DALE solo guarda los mensajes que anuncian un
   evento.
 - Los tokens de acceso que genera un miembro del equipo al conectar las cuentas de DALE en
-  cada red (Facebook, Instagram y las que se añadan). Sirven solo para publicar en esas
-  cuentas y no dan acceso a cuentas de otras personas.
+  cada red (Facebook, Instagram y las que se añadan). Sirven para publicar en esas cuentas
+  y para consultar publicaciones públicas de otras cuentas; no dan acceso a sus mensajes ni
+  a lo que no hayan hecho público.
 
 **Para qué los usa** (`uso`)
 Para preparar y difundir anuncios deportivos en la web y las redes de DALE. Esta aplicación
 no usa analítica de terceros.
 
 **Con quién los comparte** (`comparticion`)
-Con nadie, y no se venden. Cada red social recibe lo que se publica en ella. Para leer los
-anuncios recogidos, su texto y sus imágenes se envían a un servicio de inteligencia
-artificial que extrae los datos del evento.
+No se venden. Cada red social recibe lo que se publica en ella. Los mensajes recogidos que
+pasan un filtro de palabras clave (su texto, sus imágenes y los datos de contacto que
+incluyan) se envían a un servicio externo de inteligencia artificial, que decide si
+anuncian un evento y extrae sus datos. No se comparten con nadie más.
 
 **Cómo pedir que se borren tus datos** (`borrar-datos`)
 Escribe a *(correo de contacto, enlace `mailto:`)*.
 - Si eres del equipo: borramos tu cuenta y los tokens de acceso que generaste. También
   puedes quitar el acceso de DALE desde la configuración de cada red.
-- Si eres una organización o apareces en un anuncio: retiramos tus anuncios de DALE y de sus
-  redes.
+- Si eres una organización o apareces en un anuncio: borramos de DALE tus anuncios y los
+  datos tuyos que contengan, y los retiramos de sus redes.
 
 Lo hacemos en un plazo máximo de 30 días.
 
@@ -88,7 +95,10 @@ Fecha: «Última actualización: 13 de diciembre de 2026.»
 - La prueba de los datos que guarda busca «cuentas», «anuncios» y «tokens» (antes
   «publicaciones»).
 - Nueva: la página menciona el servicio de inteligencia artificial.
-- Nueva: la palabra «publicidad» no aparece en la página.
+- Nueva: la página no menciona la publicidad: sin distinguir mayúsculas, no aparecen
+  «publicidad», «publicitari» ni «de pago».
+- Nueva: la página no nombra WhatsApp (sin distinguir mayúsculas) y sí dice «grupos de
+  mensajería».
 - Siguen las de 200, HEAD, POST 405, correo, `#borrar-datos` con «30 días», sin recursos
   externos y HTTPS detrás de Caddy.
 
