@@ -1,0 +1,99 @@
+# Política de privacidad con DALE como cartelera (issue #14)
+
+Diseño corto. Petición `8a4af2ea`. Aprobado por la persona el 2026-12-13.
+
+## Intención
+
+La página `/privacidad/` decía que DALE es «la herramienta interna de un equipo» y no
+mencionaba los anuncios recogidos de otras redes ni el servicio de inteligencia artificial
+que los lee. DALE es una cartelera de eventos deportivos de Cuba: el equipo publica en su web
+y en sus redes los anuncios de gimnasios, clubes y organizaciones, y el lector (fase 5)
+recogerá anuncios de Facebook, Instagram y grupos de WhatsApp. Meta revisará la app con esta
+URL, así que la página tiene que describir lo que DALE hace.
+
+## Objetivos
+
+- Sustituir el texto de la página por el aprobado (abajo), con los mismos apartados y
+  anclajes.
+- Mantener el correo configurable (`DALE_CONTACTO_PRIVACIDAD`), la fecha de actualización y
+  la página sin recursos externos.
+
+## No objetivos
+
+- La web pública con usuarios, suscripciones y notificaciones: se añade a la política cuando
+  exista.
+- Cambios en la vista, la URL, los estilos o los ajustes.
+
+## Anti-objetivos
+
+- **No mencionar la publicidad.** En la web y las redes de DALE puede haber anuncios de pago
+  (gimnasios, eventos de pago), pero la persona no quiere decirlo de forma explícita. La
+  página no dice «publicidad» ni promete que no la haya. «Anuncios deportivos» cubre ambos
+  casos.
+- No prometer nada que deje de ser verdad con anuncios de pago: la única garantía es que la
+  aplicación no usa analítica de terceros.
+
+## Enfoques
+
+1. **Sustituir el texto de la plantilla y ajustar las pruebas (elegido).** Es contenido
+   estático; la vista ya pasa el correo.
+2. Guardar el texto en la base de datos o en un ajuste para editarlo sin desplegar.
+   Descartado: la política cambia pocas veces y cada cambio debe quedar en el historial.
+
+## Texto aprobado
+
+Los `id` de las secciones no cambian: `que-es`, `datos`, `uso`, `comparticion`,
+`borrar-datos`, `contacto`.
+
+**Qué es DALE** (`que-es`)
+DALE es una cartelera de eventos deportivos de Cuba. Reúne los anuncios de gimnasios, clubes
+y organizaciones deportivas y los publica en su web y en sus redes sociales. Esta aplicación
+es la herramienta interna con la que el equipo de DALE prepara y publica esos anuncios.
+
+**Qué datos guarda** (`datos`)
+- Las cuentas de los miembros del equipo.
+- Los anuncios: los que escribe el equipo y los que recoge de publicaciones públicas de
+  gimnasios, clubes y organizaciones en Facebook, Instagram y grupos de WhatsApp. Pueden
+  incluir el nombre de la organización, imágenes y los datos de contacto que se publicaron
+  para difundir el evento. De los grupos, DALE solo guarda los mensajes que anuncian un
+  evento.
+- Los tokens de acceso que genera un miembro del equipo al conectar las cuentas de DALE en
+  cada red (Facebook, Instagram y las que se añadan). Sirven solo para publicar en esas
+  cuentas y no dan acceso a cuentas de otras personas.
+
+**Para qué los usa** (`uso`)
+Para preparar y difundir anuncios deportivos en la web y las redes de DALE. Esta aplicación
+no usa analítica de terceros.
+
+**Con quién los comparte** (`comparticion`)
+Con nadie, y no se venden. Cada red social recibe lo que se publica en ella. Para leer los
+anuncios recogidos, su texto y sus imágenes se envían a un servicio de inteligencia
+artificial que extrae los datos del evento.
+
+**Cómo pedir que se borren tus datos** (`borrar-datos`)
+Escribe a *(correo de contacto, enlace `mailto:`)*.
+- Si eres del equipo: borramos tu cuenta y los tokens de acceso que generaste. También
+  puedes quitar el acceso de DALE desde la configuración de cada red.
+- Si eres una organización o apareces en un anuncio: retiramos tus anuncios de DALE y de sus
+  redes.
+
+Lo hacemos en un plazo máximo de 30 días.
+
+**Contacto** (`contacto`): el correo, como hoy.
+
+Fecha: «Última actualización: 13 de diciembre de 2026.»
+
+## Pruebas
+
+- La prueba de los datos que guarda busca «cuentas», «anuncios» y «tokens» (antes
+  «publicaciones»).
+- Nueva: la página menciona el servicio de inteligencia artificial.
+- Nueva: la palabra «publicidad» no aparece en la página.
+- Siguen las de 200, HEAD, POST 405, correo, `#borrar-datos` con «30 días», sin recursos
+  externos y HTTPS detrás de Caddy.
+
+## Para quien construya
+
+- Mantener el HTML y el CSS actuales; solo cambia el contenido de `<main>`.
+- Hecho cuando las pruebas pasan, `ruff` está limpio y la página responde 200 con el texto
+  nuevo.
