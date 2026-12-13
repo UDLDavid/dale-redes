@@ -28,6 +28,8 @@ Licencia: [AGPL-3.0](LICENSE).
   publicar y para leer, con fuentes y fecha de consulta.
 - [Decisiones](docs/decisiones.md): las respuestas de la fase 0 (licencia, dominio,
   servidor, WhatsApp, cuentas, orden del lector y campos del formulario).
+- [Despliegue](docs/despliegue.md): cómo poner DALE en un servidor con Docker detrás del Caddy
+  compartido (HTTPS), actualizarlo y migrarlo a otro servidor.
 
 ## Desarrollo
 
