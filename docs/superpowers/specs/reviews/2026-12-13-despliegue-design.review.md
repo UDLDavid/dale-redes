@@ -1,0 +1,13 @@
+# Registro de revisión: 2026-12-13-despliegue-design
+
+id | ronda | severidad | ubicación | hallazgo | estado | resolución
+---|---|---|---|---|---|---
+R1-01 | 1 | Riesgo Alto | Compose de producción | El override que solo lista la red `web` saca a `web` de `default`: no resuelve `db` y la migración falla | aceptado | Spec: el override lista `default` y `web` en el servicio `web`, con el porqué
+R1-02 | 1 | Riesgo Alto | Guía paso 5 / Puesta en marcha | Caddyfile montado como archivo suelto: editarlo con `sed -i` o guardando por renombre deja al contenedor con el inodo viejo | aceptado | Spec paso 5: editar en el sitio (`>>` o editor sin renombrar, nada de `sed -i`) y comprobar con `docker exec caddy cat` antes de validar y recargar; Puesta en marcha remite al paso 5
+R1-03 | 1 | Riesgo Alto | Guía paso 8 | Si `web` arranca antes de restaurar, `arrancar.sh` migra la base vacía y `pg_restore` choca | aceptado | Spec paso 8: arrancar solo `db`, restaurar y después levantar `web`
+R1-04 | 1 | Riesgo Alto | Guía / Hecho cuando | En un servidor nuevo faltan la red `web` y el Caddy compartido y `up` falla | aceptado | Spec paso 0: requisitos con su comprobación, `docker network create web` y un Caddy mínimo con 80/443 directos para un servidor sin él (el OpenVPN → 8443 no se copia)
+R1-05 | 1 | Menor | Guía paso 4 | Sin puerto publicado ni Caddy aún, no se dice cómo comprobar `/salud/` | aceptado | Spec paso 4: `web` en `healthy` en `docker compose ps` (el healthcheck pide `/salud/`)
+R1-06 | 1 | Menor | Compose de producción | En la red `web` cualquier contenedor llega a gunicorn sin pasar por Caddy y puede falsear `X-Forwarded-Proto` | rechazado | La red `web` solo une contenedores del propio VPS, del mismo operador (spec «Datos fijados»: no se abren puertos; Caddy es la única entrada de fuera). Falsear la cabecera desde dentro no da nada que ese contenedor no tenga ya; Caddy usa el alias `dale-web`, no `web`
+R1-07 | 1 | Menor | Compose de producción (`COMPOSE_FILE`) | `COMPOSE_FILE` sin comentar en `.env.example` rompe el job docker de CI, que copia ese archivo y no tiene la red `web` | aceptado | Spec: `COMPOSE_FILE` solo en el `.env` del servidor; en `.env.example`, como mucho comentada (ci.yml:51-54)
+R1-08 | 1 | Menor | Página `/privacidad/` | La sección de borrado no dice qué pasa con los datos de contacto de las publicaciones | aceptado | David decidió el 2026-12-13: se borran cuenta, tokens y publicaciones guardadas con sus datos, y el equipo retira lo ya publicado en las redes, en 30 días como máximo
+R1-09 | 1 | Menor | Lo que queda al constructor / Guía | `!reset` exige Compose ≥ 2.24 y la guía no fija la versión mínima | aceptado | Spec paso 0: Docker Compose ≥ 2.24 y `docker compose version` para comprobarlo
