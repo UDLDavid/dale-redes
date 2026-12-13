@@ -33,8 +33,25 @@ def test_seccion_de_borrado_con_su_compromiso(client):
 
 def test_lista_los_datos_que_guarda(client):
     html = client.get("/privacidad/").content.decode()
-    for texto in ("cuentas", "publicaciones", "tokens"):
+    for texto in ("cuentas", "anuncios", "tokens"):
         assert texto in html
+
+
+def test_menciona_el_servicio_de_ia_y_las_redes_sociales(client):
+    html = client.get("/privacidad/").content.decode()
+    assert "inteligencia artificial" in html
+    assert "de las redes sociales" in html
+
+
+def test_borrado_para_organizaciones(client):
+    html = client.get("/privacidad/").content.decode()
+    assert "borramos de DALE tus anuncios" in html
+
+
+def test_no_menciona_publicidad_ni_fuentes_concretas(client):
+    html = client.get("/privacidad/").content.decode().lower()
+    for palabra in ("publicidad", "publicitari", "de pago", "whatsapp", "telegram"):
+        assert palabra not in html
 
 
 def test_sin_recursos_externos_y_lista_para_movil(client):
