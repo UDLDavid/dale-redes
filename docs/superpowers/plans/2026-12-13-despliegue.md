@@ -50,11 +50,13 @@ PRODUCCION = {
     "DALE_CONTACTO_PRIVACIDAD": "privacidad@example.org",
 }
 
+
 def test_sin_contacto_y_sin_debug_no_arranca(entorno_minimo):
     entorno = {**entorno_minimo, "DJANGO_DEBUG": "0", "DJANGO_SECRET_KEY": "clave-de-prueba"}
     r = _arrancar(entorno)
     assert r.returncode != 0
     assert "DALE_CONTACTO_PRIVACIDAD" in r.stderr
+
 
 @pytest.mark.parametrize("valor", ["", "   "])
 def test_contacto_vacio_cuenta_como_ausente(entorno_minimo, valor):
@@ -62,19 +64,30 @@ def test_contacto_vacio_cuenta_como_ausente(entorno_minimo, valor):
     assert r.returncode != 0
     assert "DALE_CONTACTO_PRIVACIDAD" in r.stderr
 
+
 def test_produccion_detras_de_caddy(entorno_minimo):
-    a = _ajustes({**entorno_minimo, **PRODUCCION, "DALE_CONTACTO_PRIVACIDAD": " privacidad@example.org "},
-                 "DALE_CONTACTO_PRIVACIDAD", "SECURE_PROXY_SSL_HEADER", "SESSION_COOKIE_SECURE",
-                 "CSRF_COOKIE_SECURE", "SECURE_SSL_REDIRECT")
+    a = _ajustes(
+        {**entorno_minimo, **PRODUCCION, "DALE_CONTACTO_PRIVACIDAD": " privacidad@example.org "},
+        "DALE_CONTACTO_PRIVACIDAD",
+        "SECURE_PROXY_SSL_HEADER",
+        "SESSION_COOKIE_SECURE",
+        "CSRF_COOKIE_SECURE",
+        "SECURE_SSL_REDIRECT",
+    )
     assert a["DALE_CONTACTO_PRIVACIDAD"] == "privacidad@example.org"
     assert a["SECURE_PROXY_SSL_HEADER"] == ("HTTP_X_FORWARDED_PROTO", "https")
     assert a["SESSION_COOKIE_SECURE"] is True
     assert a["CSRF_COOKIE_SECURE"] is True
     assert a["SECURE_SSL_REDIRECT"] is False
 
+
 def test_desarrollo_sin_contacto_usa_el_de_ejemplo_y_cookies_normales(entorno_minimo):
-    a = _ajustes({**entorno_minimo, "DJANGO_DEBUG": "1"},
-                 "DALE_CONTACTO_PRIVACIDAD", "SESSION_COOKIE_SECURE", "CSRF_COOKIE_SECURE")
+    a = _ajustes(
+        {**entorno_minimo, "DJANGO_DEBUG": "1"},
+        "DALE_CONTACTO_PRIVACIDAD",
+        "SESSION_COOKIE_SECURE",
+        "CSRF_COOKIE_SECURE",
+    )
     assert a["DALE_CONTACTO_PRIVACIDAD"] == "privacidad@example.org"
     assert a["SESSION_COOKIE_SECURE"] is False
     assert a["CSRF_COOKIE_SECURE"] is False
@@ -123,8 +136,10 @@ git commit -m "feat: ajustes de producción detrás de Caddy y correo de contact
 from django.test import override_settings
 from django.urls import reverse
 
+
 def test_url():
     assert reverse("privacidad") == "/privacidad/"
+
 
 @override_settings(DALE_CONTACTO_PRIVACIDAD="contacto@example.org")
 def test_publica_y_con_el_correo_configurado(client):
@@ -134,21 +149,26 @@ def test_publica_y_con_el_correo_configurado(client):
     assert "contacto@example.org" in html
     assert 'href="mailto:contacto@example.org"' in html
 
+
 def test_head_responde_200(client):
     assert client.head("/privacidad/").status_code == 200
 
+
 def test_post_no_se_permite(client):
     assert client.post("/privacidad/").status_code == 405
+
 
 def test_seccion_de_borrado_con_su_compromiso(client):
     html = client.get("/privacidad/").content.decode()
     assert 'id="borrar-datos"' in html
     assert "30 días" in html
 
+
 def test_lista_los_datos_que_guarda(client):
     html = client.get("/privacidad/").content.decode()
     for texto in ("cuentas", "publicaciones", "tokens"):
         assert texto in html
+
 
 def test_sin_recursos_externos_y_lista_para_movil(client):
     html = client.get("/privacidad/").content.decode()
@@ -157,6 +177,7 @@ def test_sin_recursos_externos_y_lista_para_movil(client):
     assert "<link" not in html
     assert 'name="viewport"' in html
     assert 'lang="es"' in html
+
 
 def test_detras_de_caddy_cuenta_como_https(client):
     r = client.get("/privacidad/", HTTP_X_FORWARDED_PROTO="https")
