@@ -55,6 +55,30 @@ def _arrancar(entorno):
     )
 
 
+def _ajustes(entorno, *nombres):
+    """Arranca Django en un subproceso y devuelve un dict con los ajustes pedidos."""
+    codigo = (
+        "import django; django.setup(); "
+        "from django.conf import settings; "
+        f"print(repr({{n: getattr(settings, n) for n in {nombres!r}}}))"
+    )
+    r = subprocess.run(
+        [sys.executable, "-c", codigo],
+        env={**entorno, "DJANGO_SETTINGS_MODULE": "dale.settings"},
+        capture_output=True,
+        text=True,
+    )
+    assert r.returncode == 0, r.stderr
+    return ast.literal_eval(r.stdout.strip())
+
+
+PRODUCCION = {
+    "DJANGO_DEBUG": "0",
+    "DJANGO_SECRET_KEY": "clave-de-prueba",
+    "DALE_CONTACTO_PRIVACIDAD": "privacidad@example.org",
+}
+
+
 def test_sin_clave_y_sin_debug_no_arranca(entorno_minimo):
     r = _arrancar(entorno_minimo)
     assert r.returncode != 0
@@ -90,6 +114,7 @@ def test_allowed_hosts_siempre_incluye_loopback_para_la_salud_interna(
             "DJANGO_ALLOWED_HOSTS": variable,
             "DJANGO_DEBUG": "0",
             "DJANGO_SECRET_KEY": "clave-de-prueba",
+            "DALE_CONTACTO_PRIVACIDAD": "privacidad@example.org",
         },
         capture_output=True,
         text=True,
@@ -97,6 +122,48 @@ def test_allowed_hosts_siempre_incluye_loopback_para_la_salud_interna(
     assert r.returncode == 0, r.stderr
     hosts = ast.literal_eval(r.stdout.strip())
     assert hosts == esperados
+
+
+def test_sin_contacto_y_sin_debug_no_arranca(entorno_minimo):
+    entorno = {**entorno_minimo, "DJANGO_DEBUG": "0", "DJANGO_SECRET_KEY": "clave-de-prueba"}
+    r = _arrancar(entorno)
+    assert r.returncode != 0
+    assert "DALE_CONTACTO_PRIVACIDAD" in r.stderr
+
+
+@pytest.mark.parametrize("valor", ["", "   "])
+def test_contacto_vacio_cuenta_como_ausente(entorno_minimo, valor):
+    r = _arrancar({**entorno_minimo, **PRODUCCION, "DALE_CONTACTO_PRIVACIDAD": valor})
+    assert r.returncode != 0
+    assert "DALE_CONTACTO_PRIVACIDAD" in r.stderr
+
+
+def test_produccion_detras_de_caddy(entorno_minimo):
+    a = _ajustes(
+        {**entorno_minimo, **PRODUCCION, "DALE_CONTACTO_PRIVACIDAD": " privacidad@example.org "},
+        "DALE_CONTACTO_PRIVACIDAD",
+        "SECURE_PROXY_SSL_HEADER",
+        "SESSION_COOKIE_SECURE",
+        "CSRF_COOKIE_SECURE",
+        "SECURE_SSL_REDIRECT",
+    )
+    assert a["DALE_CONTACTO_PRIVACIDAD"] == "privacidad@example.org"
+    assert a["SECURE_PROXY_SSL_HEADER"] == ("HTTP_X_FORWARDED_PROTO", "https")
+    assert a["SESSION_COOKIE_SECURE"] is True
+    assert a["CSRF_COOKIE_SECURE"] is True
+    assert a["SECURE_SSL_REDIRECT"] is False
+
+
+def test_desarrollo_sin_contacto_usa_el_de_ejemplo_y_cookies_normales(entorno_minimo):
+    a = _ajustes(
+        {**entorno_minimo, "DJANGO_DEBUG": "1"},
+        "DALE_CONTACTO_PRIVACIDAD",
+        "SESSION_COOKIE_SECURE",
+        "CSRF_COOKIE_SECURE",
+    )
+    assert a["DALE_CONTACTO_PRIVACIDAD"] == "privacidad@example.org"
+    assert a["SESSION_COOKIE_SECURE"] is False
+    assert a["CSRF_COOKIE_SECURE"] is False
 
 
 def test_zona_horaria_de_la_habana_disponible():
