@@ -1,0 +1,24 @@
+# Producción: se suma a compose.yaml y une `web` a la red externa `web` del Caddy compartido.
+#
+#   docker compose -f compose.yaml -f compose.produccion.yaml up -d --build
+#
+# (o poner COMPOSE_FILE=compose.yaml:compose.produccion.yaml en el .env del servidor y usar
+# solo `docker compose up -d --build`).
+#
+# Exige Docker Compose >= 2.24 por `!reset`, que vacía la lista de puertos de compose.yaml:
+# en producción `web` no publica nada en el host, Caddy llega por la red `web` al alias `dale-web`.
+services:
+  web:
+    ports: !reset []
+    networks:
+      # `default` va listada a propósito: si el servicio solo nombra `web`, sale de la red
+      # por defecto, no resuelve `db` y la migración del arranque falla.
+      default: {}
+      web:
+        aliases:
+          - dale-web
+
+networks:
+  web:
+    external: true
+    name: web
