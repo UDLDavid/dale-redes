@@ -64,7 +64,10 @@ otro servidor.
     de terceros;
   - que no se venden ni se comparten, salvo lo que se envía a cada red al publicar;
   - sección con ancla `#borrar-datos`, «Cómo pedir que se borren tus datos»: escribir al correo
-    de contacto; DALE borra la cuenta y los tokens; también se puede quitar el acceso desde la
+    de contacto. Compromiso (decidido por David el 2026-12-13), con este sentido: «Si lo pides,
+    borramos tu cuenta, los tokens de acceso y las publicaciones guardadas en DALE que contengan
+    tus datos. Lo que ya se publicó en una red social, el equipo lo retira de esa red. Hacemos
+    ambas cosas en un plazo máximo de 30 días.» También se puede quitar el acceso desde la
     configuración de la propia red. Esta sección es la URL de instrucciones de borrado de Meta
     (`https://dale.cubahelada.com/privacidad/#borrar-datos`);
   - el correo de contacto, que sale de `DALE_CONTACTO_PRIVACIDAD`;
