@@ -56,6 +56,22 @@ uv run ruff check . && uv run ruff format --check .
 docker stop dale-pg-pruebas
 ```
 
+## La rama main está protegida
+
+Un ruleset de GitHub (`proteger-main`, definido en `.github/proteger-main.json`) rechaza el
+push directo, el push forzado y el borrado de `main`, también para la cuenta administradora.
+Todo cambio entra por pull request, sin revisores obligatorios.
+
+- Reaplicar o volver a activar la protección (conserva si el CI se exige):
+  `sh .github/proteger-main.sh`
+- Comprobar que está activa: `sh tests/comprobar_proteccion.sh` (solo lectura) y
+  `sh tests/comprobar_proteccion.sh --en-vivo` (intenta los tres empujes prohibidos con commits
+  vacíos y debe verlos rechazados; nunca fuerza).
+- Exigir el CI en verde cuando Actions vuelva a tener presupuesto (#30):
+  `sh .github/proteger-main.sh --con-ci`; `--sin-ci` lo quita. Hacen falta `gh` y `jq`.
+- Emergencia: `sh .github/proteger-main.sh --desactivar` (o Settings → Rules → Rulesets →
+  `proteger-main` → Enforcement: Disabled). Al terminar, `sh .github/proteger-main.sh`.
+
 ## Resumen de la investigación
 
 Detalle, fuentes y fechas de consulta en [redes.md](docs/redes.md).

@@ -170,3 +170,16 @@ def test_comprobar_sin_reglas_no_empuja(tmp_path):
     llamadas = log.read_text() if log.exists() else ""
     assert "push" not in llamadas
     assert "no se ha empujado nada" in r.stdout + r.stderr
+
+
+ORDENES_README = (
+    "sh .github/proteger-main.sh",
+    "sh .github/proteger-main.sh --desactivar",
+    "sh .github/proteger-main.sh --con-ci",
+    "sh tests/comprobar_proteccion.sh --en-vivo",
+)
+
+
+@pytest.mark.parametrize("orden", ORDENES_README)
+def test_readme_documenta_la_orden(orden):
+    assert orden in (RAIZ / "README.md").read_text()
