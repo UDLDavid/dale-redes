@@ -224,6 +224,8 @@ La primera petición puede tardar unos segundos mientras Caddy consigue el certi
 
 ## 7. Actualizar
 
+`main` solo cambia por pull request (está protegida, ver el README), así que lo que se actualiza aquí ha pasado por uno.
+
 ```bash
 cd /srv/apps/dale
 git pull
