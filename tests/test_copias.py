@@ -271,3 +271,36 @@ def test_instalador_sin_root_se_niega():
         ["sh", str(RAIZ / "servidor/instalar-copias.sh")], capture_output=True, text=True
     )
     assert r.returncode != 0 and "sudo" in r.stdout + r.stderr
+
+
+def test_ejemplo_descomentado_se_puede_cargar_con_el_shell(tmp_path):
+    lineas = (RAIZ / "servidor/copias.conf.ejemplo").read_text().splitlines()
+    activas = []
+    for linea in lineas:
+        if re.match(r"^RESTIC_RETENCION=$", linea.lstrip("#")):
+            continue  # la variante vacía anularía a la de los valores
+        activas.append(re.sub(r"^#(?=[A-Z][A-Z0-9_]*=)", "", linea))
+    fichero = tmp_path / "ejemplo.conf"
+    fichero.write_text("\n".join(activas) + "\n")
+    r = subprocess.run(
+        ["sh", "-c", 'set -eu; set -a; . "$1"; set +a; printf %s "$RESTIC_RETENCION"', "x"]
+        + [str(fichero)],
+        capture_output=True,
+        text=True,
+    )
+    assert r.returncode == 0, r.stderr
+    assert r.stdout == "--keep-daily 7 --keep-weekly 5 --keep-monthly 12"
+
+
+def test_servicio_espera_a_la_red():
+    s = (RAIZ / "servidor/dale-copia.service").read_text()
+    assert "Wants=docker.service network-online.target" in s or "Wants=network-online.target" in s
+
+
+@pytest.mark.parametrize("valor", ["0", "-1", "siete"])
+def test_retencion_local_invalida_es_error_y_no_borra_nada(tmp_path, valor):
+    _antiguas(tmp_path)
+    r = ejecutar(tmp_path, conf={"RESTIC_REPOSITORY": "/repo", "RETENCION_LOCAL": valor})
+    assert r.returncode not in (0, 3)
+    assert "RETENCION_LOCAL" in r.stdout + r.stderr
+    assert len(_copias(tmp_path / "copias")) == 9

@@ -56,6 +56,9 @@ RESTIC_PASSWORD=$(openssl rand -hex 16)
     echo "RESTIC_PASSWORD=$RESTIC_PASSWORD"
 } > "$DALE_COPIAS_CONF"
 chmod 600 "$DALE_COPIAS_CONF"
+# DALE_DIR, tal y como lo verá el script, tiene que ser nuestra copia temporal
+DALE_DIR_VISTO=$(. "$DALE_COPIAS_CONF" && echo "$DALE_DIR")
+[ "$DALE_DIR_VISTO" = "$COPIA" ] || falla "DALE_DIR no es la copia temporal: $DALE_DIR_VISTO"
 
 psql() { docker compose exec -T db psql -v ON_ERROR_STOP=1 -q -U dale dale; }
 

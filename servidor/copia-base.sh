@@ -18,6 +18,12 @@ DALE_DIR=${DALE_DIR:-$(cd "$(dirname "$0")/.." && pwd)}
 COPIAS_DIR=${COPIAS_DIR:-/srv/copias/dale}
 RETENCION_LOCAL=${RETENCION_LOCAL:-7}
 COPIA_ESPERA_CERROJO=${COPIA_ESPERA_CERROJO:-900}
+case "$RETENCION_LOCAL" in
+'' | *[!0-9]* | 0)
+    echo "RETENCION_LOCAL tiene que ser un número entero de 1 o más (vale: $RETENCION_LOCAL)" >&2
+    exit 1
+    ;;
+esac
 # definida y vacía = destino sin borrado: no hay forget
 RESTIC_RETENCION=${RESTIC_RETENCION---keep-daily 7 --keep-weekly 5 --keep-monthly 12}
 
@@ -103,7 +109,7 @@ if [ -z "${RESTIC_REPOSITORY:-}" ]; then
     exit 3
 fi
 
-# Paso 9: fuera del servidor, desde COPIAS_DIR para que las rutas del repositorio sean estables
+# Paso 9: fuera del servidor, desde COPIAS_DIR (restic guarda la ruta absoluta <COPIAS_DIR>/<sello>)
 cd "$COPIAS_DIR"
 restic backup --host dale --tag dale "$SELLO"
 if [ -n "$RESTIC_RETENCION" ]; then

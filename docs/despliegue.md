@@ -433,8 +433,16 @@ credenciales del destino guardadas en el gestor de contraseñas:
    restic restore latest --host dale --tag dale --target ~/restaurado
    ```
 
-4. El `.env` sale de `dale.env`: `(umask 077 && cp ~/restaurado/*/dale.env /srv/apps/dale/.env)`.
-5. El volcado `~/restaurado/*/dale.dump` se restaura por el paso 3 de la lista anterior.
+4. restic restaura con la ruta absoluta de la copia (`~/restaurado/srv/copias/dale/<sello>/`), así
+   que se buscan los ficheros en vez de suponer la ruta:
+
+   ```bash
+   find ~/restaurado -name dale.env -o -name dale.dump
+   (umask 077 && cp "$(find ~/restaurado -name dale.env)" /srv/apps/dale/.env)
+   ```
+
+5. El volcado (`dale.dump`, el otro fichero de ese `find`) se restaura por el paso 3 de la lista
+   anterior.
 6. Borrar `~/restaurado` al terminar (contiene datos y el `.env`).
 
 No ejecutes `servidor/copia-base.sh iniciar`: el repositorio ya existe.
