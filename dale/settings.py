@@ -1,6 +1,7 @@
 """Configuración del proyecto, toda desde variables de entorno."""
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -42,6 +43,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "salud",
     "paginas",
+    "axes",
 ]
 
 MIDDLEWARE = [
@@ -54,6 +56,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "axes.middleware.AxesMiddleware",
 ]
 
 ROOT_URLCONF = "dale.urls"
@@ -72,6 +75,34 @@ TEMPLATES = [
         },
     },
 ]
+
+AUTHENTICATION_BACKENDS = [
+    # axes primero: así rechaza al usuario bloqueado antes de mirar la contraseña.
+    "axes.backends.AxesStandaloneBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+
+# Límite de intentos fallidos de inicio de sesión (django-axes).
+# Se cuenta por nombre de usuario, no por IP: DALE no guarda direcciones (ver /privacidad/).
+AXES_LOCKOUT_PARAMETERS = ["username"]
+# Aviso esperado: sin IP en el parámetro es a propósito (la IP es fija y no distingue a nadie).
+SILENCED_SYSTEM_CHECKS = ["axes.W006"]
+# Seis fallos seguidos bloquean al usuario.
+AXES_FAILURE_LIMIT = 6
+# El bloqueo dura 15 minutos y caduca solo.
+AXES_COOLOFF_TIME = timedelta(minutes=15)
+# Un acierto pone el contador a cero.
+AXES_RESET_ON_SUCCESS = True
+# Insistir durante el bloqueo no lo alarga: quien tiene la contraseña espera como mucho 15 minutos.
+AXES_RESET_COOL_OFF_ON_FAILURE_DURING_LOCKOUT = False
+# Sin registro de accesos correctos: solo se guardan los fallos.
+AXES_DISABLE_ACCESS_LOG = True
+# 429 Too Many Requests en lugar del 403 por defecto.
+AXES_HTTP_RESPONSE_CODE = 429
+# IP fija (nunca None): la restricción única de axes no funciona con NULL en Postgres.
+AXES_CLIENT_IP_CALLABLE = "dale.acceso.ip_fija"
+# Página propia del bloqueo, sin recursos estáticos y sin nombrar al usuario.
+AXES_LOCKOUT_TEMPLATE = "paginas/acceso_bloqueado.html"
 
 WSGI_APPLICATION = "dale.wsgi.application"
 

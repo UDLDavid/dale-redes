@@ -231,6 +231,21 @@ docker compose up -d --build
 docker compose ps
 ```
 
+## 7b. Bloqueo por intentos fallidos de inicio de sesión
+
+Tras seis fallos seguidos con un nombre de usuario, ese usuario queda bloqueado 15 minutos
+(en el admin y en cualquier otra pantalla de inicio de sesión). No se guarda la IP: el
+contador es por usuario. Para desbloquear antes:
+
+```bash
+docker compose exec web python manage.py axes_reset_username <usuario>   # un usuario
+docker compose exec web python manage.py axes_reset                      # todos
+```
+
+También se puede borrar el intento en el admin («Access attempts»). Los avisos `AXES:` de
+`docker compose logs web` son los fallos y los bloqueos; los intentos durante un bloqueo se ven
+como líneas de acceso con estado 429.
+
 ## 8. Migrar a un servidor nuevo
 
 El orden importa: si `web` arranca antes de restaurar, migra la base vacía y la restauración choca
