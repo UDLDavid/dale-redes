@@ -54,8 +54,14 @@ RAIZ = Path(__file__).resolve().parent.parent
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="hace falta git")
 
 IGNORADOS = (
-    "dale.dump", "copia.sql", "copia.sql.gz", ".env", ".env.bak", ".env~",
-    "dale/.env.bak", "dale/olvidado.dump",
+    "dale.dump",
+    "copia.sql",
+    "copia.sql.gz",
+    ".env",
+    ".env.bak",
+    ".env~",
+    "dale/.env.bak",
+    "dale/olvidado.dump",
 )
 
 
@@ -123,11 +129,23 @@ git commit -m "fix: git ignora volcados y copias del .env, y la migración deja 
 ```python
 RAIZ = Path(__file__).resolve().parent.parent
 
-TRAMPAS = (...)  # las de Global Constraints
+TRAMPAS = ...  # las de Global Constraints
 ENTRAN_AUNQUE_SEAN_NUEVOS = ("paginas/migrations/0001_prueba.py",)
-FUERA_DE_LA_IMAGEN = ("docs/", "tests/", ".github/", ".claude/", ".dockerignore", ".gitignore",
-                      ".env.example", "AGENTS.md", "README.md", "LICENSE", "Dockerfile",
-                      "compose.yaml", "compose.produccion.yaml")
+FUERA_DE_LA_IMAGEN = (
+    "docs/",
+    "tests/",
+    ".github/",
+    ".claude/",
+    ".dockerignore",
+    ".gitignore",
+    ".env.example",
+    "AGENTS.md",
+    "README.md",
+    "LICENSE",
+    "Dockerfile",
+    "compose.yaml",
+    "compose.produccion.yaml",
+)
 
 pytestmark = pytest.mark.skipif(
     not (_responde("docker", "info") and _responde("docker", "buildx", "version")),
