@@ -142,3 +142,31 @@ def test_cuerpo_no_llama_a_gh(tmp_path):
     r = cuerpo("con-ci", path_extra=str(tmp_path))
     assert r.returncode == 0, r.stderr
     assert not (tmp_path / "llamado").exists()
+
+
+def test_comprobar_sin_reglas_no_empuja(tmp_path):
+    import os
+
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    gh = bin_ / "gh"
+    gh.write_text(
+        '#!/bin/sh\nif [ "$1 $2" = "repo view" ]; then echo UDLDavid/dale-redes; '
+        "else echo '[]'; fi\n"
+    )
+    git = bin_ / "git"
+    git.write_text(f'#!/bin/sh\necho "$*" >> {tmp_path}/git.log\nexit 0\n')
+    gh.chmod(0o755)
+    git.chmod(0o755)
+    r = subprocess.run(
+        ["sh", "tests/comprobar_proteccion.sh", "--en-vivo"],
+        cwd=RAIZ,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "PATH": f"{bin_}:{os.environ['PATH']}"},
+    )
+    assert r.returncode == 1
+    log = tmp_path / "git.log"
+    llamadas = log.read_text() if log.exists() else ""
+    assert "push" not in llamadas
+    assert "no se ha empujado nada" in r.stdout + r.stderr
