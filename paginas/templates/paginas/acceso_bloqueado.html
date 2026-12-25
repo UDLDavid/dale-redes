@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acceso bloqueado temporalmente</title>
+<style>
+  body {
+    margin: 0;
+    font: 1rem/1.6 system-ui, sans-serif;
+    color: #1f2933;
+    background: #f7f7f5;
+  }
+  main {
+    max-width: 42rem;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+  }
+  h1 { font-size: 1.75rem; line-height: 1.25; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Acceso bloqueado temporalmente</h1>
+  <p>Demasiados intentos fallidos de inicio de sesión. Vuelve a intentarlo dentro de {% widthratio cooloff_timedelta.seconds 60 1 %} minutos.</p>
+  <p>Si no puedes esperar, pide a quien administra DALE que te desbloquee.</p>
+</main>
+</body>
+</html>

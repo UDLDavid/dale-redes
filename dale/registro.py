@@ -6,7 +6,7 @@ import time
 logger = logging.getLogger("dale.accesos")
 
 
-def _escapar(valor: str) -> str:
+def escapar(valor: str) -> str:
     """Escapa saltos de línea y no ASCII, como `django.utils.log.log_response`."""
     return valor.encode("unicode_escape").decode("ascii")
 
@@ -24,8 +24,8 @@ class RegistroDeAccesos:
             ms = int((time.monotonic() - inicio) * 1000)
             logger.info(
                 "%s %s %s %dms",
-                _escapar(request.method),
-                _escapar(request.path),
+                escapar(request.method),
+                escapar(request.path),
                 response.status_code,
                 ms,
             )
