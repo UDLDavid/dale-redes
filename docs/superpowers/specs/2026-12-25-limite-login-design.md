@@ -255,3 +255,7 @@ el issue #20.
     su ruta real.
 12. **No es un defecto de delfoss:** el límite es una funcionalidad de seguridad que falta, no
     código que falle; no se registra defecto.
+13. **Durante la implementación:** se silencia el aviso `axes.W006` con `SILENCED_SYSTEM_CHECKS`
+    (pide `ip_address` en `AXES_LOCKOUT_PARAMETERS`, justo lo que la decisión 2 descarta), y
+    `_escapar` de `dale/registro.py` pasa a llamarse `escapar` para usarla desde `dale/acceso.py`.
+    La sección de `docs/despliegue.md` se numera «7b» para no renumerar las demás.
