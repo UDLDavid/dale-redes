@@ -220,3 +220,26 @@ def test_iniciar_sin_destino_es_error(tmp_path):
 
 def test_argumento_desconocido_es_error_de_uso(tmp_path):
     assert ejecutar(tmp_path, "otra", conf={}).returncode == 2
+
+
+def ensayar(tmp_path, *args, conf=None):
+    return lanzar(tmp_path, "ensayar-restauracion.sh", *args, conf=conf or {})
+
+
+def test_ensayo_remoto_y_ruta_a_la_vez_es_error_de_uso(tmp_path):
+    assert ensayar(tmp_path, "--remoto", "x.dump").returncode == 2
+
+
+def test_ensayo_con_opcion_desconocida_es_error_de_uso(tmp_path):
+    assert ensayar(tmp_path, "--otra").returncode == 2
+
+
+def test_ensayo_sin_copias_locales_da_error(tmp_path):
+    r = ensayar(tmp_path)  # COPIAS_DIR vacío
+    assert r.returncode not in (0, 2) and "copia" in r.stdout + r.stderr
+    assert "docker run" not in (tmp_path / "llamadas.log").read_text()
+
+
+def test_imagen_del_ensayo_es_la_de_db():
+    imagen = re.search(r"^\s+image:\s*(postgres:\S+)", (RAIZ / "compose.yaml").read_text(), re.M)[1]
+    assert f"IMAGEN_POSTGRES:-{imagen}}}" in (RAIZ / "servidor/ensayar-restauracion.sh").read_text()
