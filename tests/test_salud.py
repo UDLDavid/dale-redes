@@ -1,3 +1,4 @@
+import logging
 import time
 
 import pytest
@@ -60,3 +61,33 @@ def test_la_espera_no_se_filtra_a_otras_consultas():
 
 def test_salud_no_pide_sesion():
     assert getattr(salud, "login_required", True) is False
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize(
+    ("error", "clase"),
+    [
+        (OperationalError("la base no responde"), "OperationalError"),
+        (ImproperlyConfigured("la base no responde"), "ImproperlyConfigured"),
+    ],
+)
+def test_comprobar_base_deja_aviso_con_la_causa(monkeypatch, caplog, error, clase):
+    def cursor_roto(*args, **kwargs):
+        raise error
+
+    monkeypatch.setattr(connection, "cursor", cursor_roto)
+    with caplog.at_level(logging.WARNING, logger="salud.views"):
+        assert comprobar_base() is False
+    avisos = [r for r in caplog.records if r.name == "salud.views"]
+    assert len(avisos) == 1
+    assert avisos[0].levelno == logging.WARNING
+    assert clase in avisos[0].getMessage()
+    assert "la base no responde" in avisos[0].getMessage()
+    assert avisos[0].exc_info is None
+
+
+@pytest.mark.django_db(transaction=True)
+def test_comprobar_base_bien_no_deja_aviso(caplog):
+    with caplog.at_level(logging.WARNING, logger="salud.views"):
+        assert comprobar_base() is True
+    assert not [r for r in caplog.records if r.name == "salud.views"]
