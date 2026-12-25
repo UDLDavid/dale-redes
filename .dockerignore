@@ -1,9 +1,15 @@
-.git
-.venv
-.env
-docs
-.worktrees
-.superpowers
-__pycache__
-*.pyc
-estaticos
+# Solo entra lo que la web necesita, por carpeta y por extensión. Todo lo demás (volcados,
+# copias del .env, docs, tests, .git…) se queda fuera aunque esté en la carpeta del proyecto.
+# Una app, una carpeta o una extensión nuevas se añaden aquí con su «!»; la prueba
+# tests/test_contexto_imagen.py falla mientras falten.
+*
+!manage.py
+!pyproject.toml
+!uv.lock
+!.python-version
+!docker/*.sh
+!dale/**/*.py
+!paginas/**/*.py
+!salud/**/*.py
+!paginas/templates/**/*.html
+**/.env*

@@ -47,6 +47,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Volcados y copias del .env fuera de la imagen
+        run: sh tests/comprobar_imagen.sh
       - name: Preparar .env de desarrollo
         run: cp .env.example .env
       - name: Construir y arrancar con Docker Compose

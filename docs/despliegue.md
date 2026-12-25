@@ -127,7 +127,8 @@ Notas:
 - `POSTGRES_PASSWORD` se aplica al crear el volumen de la base. Cambiarla después en el `.env` no
   cambia la de la base ya creada.
 - `DALE_CONTACTO_PRIVACIDAD` es obligatoria con `DJANGO_DEBUG=0`: sin ella `web` no arranca.
-- El `.env` no se sube nunca a git.
+- El `.env` no se sube nunca a git. Una copia antes de editarlo se hace fuera del proyecto:
+  `(umask 077 && cp .env ~/dale.env.bak)`.
 
 ## 4. Arrancar
 
@@ -235,14 +236,24 @@ docker compose ps
 El orden importa: si `web` arranca antes de restaurar, migra la base vacía y la restauración choca
 con esas tablas. Por eso se arranca primero solo `db`.
 
+El volcado y cualquier copia del `.env` van siempre fuera de `/srv/apps/dale`: todo lo que hay en
+esa carpeta es candidato a entrar en git o en la imagen.
+
 **En el servidor viejo**, un volcado de la base (en formato propio de Postgres):
 
 ```bash
 cd /srv/apps/dale
-(umask 077 && docker compose exec -T db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > dale.dump)
+(umask 077 && docker compose exec -T db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > ~/dale.dump)
 ```
 
-Llévalo al nuevo con `scp` (el volcado contiene datos y tokens: bórralo de los dos lados al terminar).
+Llévalo al nuevo con `scp ~/dale.dump <servidor-nuevo>:` (el volcado contiene datos y tokens:
+bórralo de los dos lados al terminar). En el servidor nuevo, ajusta los permisos y compruébalos:
+
+```bash
+chmod 600 ~/dale.dump
+ls -l ~/dale.dump      # -rw-------
+```
+
 Si quieres que las sesiones abiertas sigan valiendo, copia también `DJANGO_SECRET_KEY` del `.env`
 viejo al nuevo; si no, la gente tendrá que volver a entrar.
 
@@ -260,14 +271,14 @@ viejo al nuevo; si no, la gente tendrá que volver a entrar.
 3. Restaurar el volcado:
 
    ```bash
-   docker compose exec -T db sh -c 'pg_restore --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < dale.dump
+   docker compose exec -T db sh -c 'pg_restore --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < ~/dale.dump
    ```
 
 4. Levantar la web (paso 4), añadir el bloque a Caddy (paso 5) y comprobar (paso 6). Mientras el
    DNS no apunte al servidor nuevo, Caddy no conseguirá el certificado: puede ser lo último.
 5. **Cambiar el registro DNS** `A` de `dale` a la IP del servidor nuevo y esperar a que
    `dig +short A dale.cubahelada.com` la devuelva. Repite el paso 6.
-6. Borrar `dale.dump` en ambos servidores.
+6. Borrar `~/dale.dump` en ambos servidores.
 
 ## 9. URL para Meta
 
