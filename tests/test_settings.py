@@ -201,3 +201,9 @@ def test_un_500_deja_su_traza_en_stderr_una_sola_vez(entorno_minimo, debug):
     assert stderr.count("Internal Server Error: /rota/") == 1
     for texto in ("Traceback", "RuntimeError", "fallo-de-prueba"):
         assert texto in stderr
+
+
+def test_la_linea_de_acceso_sale_en_stderr_sin_depuracion(entorno_minimo):
+    estados, stderr = _pedir({**entorno_minimo, **PRODUCCION}, "/bien/")
+    assert estados == ["200"]
+    assert "INFO dale.accesos: GET /bien/ 200 " in stderr

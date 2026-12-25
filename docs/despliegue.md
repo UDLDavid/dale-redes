@@ -145,6 +145,11 @@ tardar hasta un minuto en el primer arranque (migra la base y recoge los estáti
 docker compose logs web
 ```
 
+Ahí salen la línea de cada petición (`GET /ruta 200 3ms`, sin IP ni cadena de consulta), la
+traza de cada error del servidor y el aviso «La base no responde: …» con su causa. La
+comprobación de salud no deja línea de acceso: cuando falla se ve por ese aviso y por
+«Service Unavailable: /salud/».
+
 ## 5. Añadir DALE al Caddy
 
 Este es el bloque. Cambia el dominio si hace falta; `dale-web` es el alias de red de `web`:
