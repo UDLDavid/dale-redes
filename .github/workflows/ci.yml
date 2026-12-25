@@ -49,6 +49,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Volcados y copias del .env fuera de la imagen
         run: sh tests/comprobar_imagen.sh
+      - name: Instalar restic
+        run: sudo apt-get update && sudo apt-get install -y restic
+      - name: Copia y restauración de la base
+        run: sh tests/comprobar_copia.sh
       - name: Preparar .env de desarrollo
         run: cp .env.example .env
       - name: Construir y arrancar con Docker Compose

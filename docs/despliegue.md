@@ -246,6 +246,121 @@ También se puede borrar el intento en el admin («Access attempts»). Los aviso
 `docker compose logs web` son los fallos y los bloqueos; los intentos durante un bloqueo se ven
 como líneas de acceso con estado 429.
 
+## 7c. Copias de seguridad
+
+Cada día a las 03:30 (con hasta 15 minutos de retraso aleatorio; si el servidor estaba apagado, al
+arrancar) un temporizador de systemd hace una copia de la base y del `.env`:
+
+- **En el servidor**: `/srv/copias/dale/<AAAAMMDD-HHMMSS>/` (hora UTC) con `dale.dump` (formato
+  propio de Postgres) y `dale.env` (copia del `.env`), carpeta `700` y ficheros `600`. Se guardan
+  las 7 últimas copias completas. Está fuera de `/srv/apps/dale` a propósito (paso 8).
+- **Fuera del servidor**: la misma carpeta, cifrada, en un repositorio de [restic](https://restic.net)
+  (SFTP, S3, B2, rclone…). Se guardan 7 diarias, 5 semanales y 12 mensuales.
+
+Si falla cualquier paso, o falta el destino de fuera, la unidad queda en `failed`; una copia a
+medias nunca cuenta como completa ni borra las anteriores. Dos copias a la vez (una a mano y la del
+temporizador) se ponen en fila gracias a un cerrojo.
+
+### Instalar
+
+Desde el usuario que despliega, en `/srv/apps/dale`:
+
+```bash
+sudo apt install restic
+sudo servidor/instalar-copias.sh
+```
+
+El instalador crea `/srv/copias/dale`, crea `/etc/dale-copias.conf` (tuyo, `600`, con una
+`RESTIC_PASSWORD` nueva que no se imprime) si no existía, y activa el temporizador. Después:
+
+1. Edita `/etc/dale-copias.conf` y rellena `RESTIC_REPOSITORY` y las credenciales del destino. El
+   fichero trae ejemplos comentados; por ejemplo, SFTP a otra máquina:
+
+   ```bash
+   RESTIC_REPOSITORY=sftp:usuario@host:/ruta/dale
+   ```
+
+   o S3 / Backblaze B2:
+
+   ```bash
+   RESTIC_REPOSITORY=s3:s3.amazonaws.com/cubo/dale
+   AWS_ACCESS_KEY_ID=...
+   AWS_SECRET_ACCESS_KEY=...
+   # o bien
+   RESTIC_REPOSITORY=b2:cubo:dale
+   B2_ACCOUNT_ID=...
+   B2_ACCOUNT_KEY=...
+   ```
+
+2. **Guarda la contraseña de restic fuera del servidor**, en tu gestor de contraseñas, junto con las
+   credenciales del destino: sin ellas la copia de fuera no se puede leer, y si se pierde el
+   servidor se pierde la única copia de la contraseña. Para verla una vez:
+   `grep RESTIC_PASSWORD /etc/dale-copias.conf`.
+3. Solo si el repositorio es nuevo, créalo: `servidor/copia-base.sh iniciar` (sobre uno que ya
+   existe, restic se niega).
+4. Haz la primera copia: `sudo systemctl start dale-copia.service`.
+5. Haz el ensayo de restauración (más abajo).
+
+**Destino que no permite borrar.** Pon `RESTIC_RETENCION=` (definida y vacía) en la configuración:
+el servidor no llama a `forget` y la unidad no queda en `failed` cada noche. La retención se lanza
+entonces desde otra máquina con credenciales que sí puedan borrar:
+`restic forget --tag dale --group-by host,tags --prune --keep-daily 7 --keep-weekly 5 --keep-monthly 12`.
+
+### Ver que funciona
+
+```bash
+systemctl list-timers dale-copia.timer       # próxima ejecución
+systemctl status dale-copia.service          # resultado de la última
+journalctl -u dale-copia.service             # su salida
+systemctl --failed                           # si alguna falló
+ls -l /srv/copias/dale                       # copias locales, drwx------
+set -a; . /etc/dale-copias.conf; set +a; restic snapshots   # copias de fuera
+```
+
+El servicio sale con error si falta el destino (código 3: la copia local sí se hizo) o si falla
+cualquier paso.
+
+### Restaurar en producción
+
+Primero una copia del estado actual (`servidor/copia-base.sh`; si el temporizador está copiando, la
+tuya espera a que acabe). Después, con la copia elegida (`<sello>`):
+
+```bash
+cd /srv/apps/dale
+docker compose stop web
+docker compose exec -T db sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < /srv/copias/dale/<sello>/dale.dump
+docker compose start web
+```
+
+El `.env` solo se recupera de `dale.env` de la misma copia si hace falta (`umask 077` antes de
+copiarlo, y `chmod 600`).
+
+### Ensayo de restauración
+
+Una copia que no se puede restaurar no es una copia. Al instalar y después una vez al trimestre:
+
+```bash
+servidor/ensayar-restauracion.sh --remoto
+```
+
+Comprueba el repositorio (`restic check`), restaura la última copia de fuera en un Postgres
+desechable (nunca en `db`) y la compara tabla a tabla con la base en marcha. Sin `--remoto`, ensaya
+la última copia local; también acepta una carpeta de copia o un `.dump`. Salida esperada (en
+producción una tabla con escrituras posteriores a la copia saldrá «cambió», y solo se informa):
+
+```text
+restic check…
+no errors were found
+Volcado: /srv/copias/dale/ensayo.1234/20261225-033000/dale.dump
+paginas_pagina: igual
+auth_user: igual
+.env: idéntico al que está en marcha
+2 tablas iguales, 0 cambiadas
+```
+
+`--estricto` compara también el contenido y exige que todo coincida: es para stacks de prueba
+(`tests/comprobar_copia.sh` lo usa).
+
 ## 8. Migrar a un servidor nuevo
 
 El orden importa: si `web` arranca antes de restaurar, migra la base vacía y la restauración choca
@@ -294,6 +409,43 @@ viejo al nuevo; si no, la gente tendrá que volver a entrar.
 5. **Cambiar el registro DNS** `A` de `dale` a la IP del servidor nuevo y esperar a que
    `dig +short A dale.cubahelada.com` la devuelva. Repite el paso 6.
 6. Borrar `~/dale.dump` en ambos servidores.
+
+### Partir de la copia de fuera (o el servidor se perdió)
+
+Si no hay servidor viejo del que volcar, se parte del repositorio de restic, con la contraseña y las
+credenciales del destino guardadas en el gestor de contraseñas:
+
+1. `sudo apt install restic`.
+2. Crear `/etc/dale-copias.conf` a mano **antes** del instalador de la sección 7c, con la
+   `RESTIC_PASSWORD`, `RESTIC_REPOSITORY` y las credenciales guardadas (así el instalador no genera
+   otra contraseña):
+
+   ```bash
+   sudo sh -c '(umask 077 && cp servidor/copias.conf.ejemplo /etc/dale-copias.conf)'
+   sudo chown "$USER": /etc/dale-copias.conf
+   $EDITOR /etc/dale-copias.conf
+   ```
+
+3. Restaurar la última copia fuera de `/srv/apps/dale`:
+
+   ```bash
+   set -a; . /etc/dale-copias.conf; set +a
+   restic restore latest --host dale --tag dale --target ~/restaurado
+   ```
+
+4. restic restaura con la ruta absoluta de la copia (`~/restaurado/srv/copias/dale/<sello>/`), así
+   que se buscan los ficheros en vez de suponer la ruta:
+
+   ```bash
+   find ~/restaurado -name dale.env -o -name dale.dump
+   (umask 077 && cp "$(find ~/restaurado -name dale.env)" /srv/apps/dale/.env)
+   ```
+
+5. El volcado (`dale.dump`, el otro fichero de ese `find`) se restaura por el paso 3 de la lista
+   anterior.
+6. Borrar `~/restaurado` al terminar (contiene datos y el `.env`).
+
+No ejecutes `servidor/copia-base.sh iniciar`: el repositorio ya existe.
 
 ## 9. URL para Meta
 

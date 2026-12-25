@@ -38,6 +38,7 @@ FUERA_DE_LA_IMAGEN = (
     "Dockerfile",
     "compose.yaml",
     "compose.produccion.yaml",
+    "servidor/",
 )
 
 
