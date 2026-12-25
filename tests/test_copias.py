@@ -1,0 +1,169 @@
+"""Copias de seguridad: lógica de servidor/copia-base.sh con docker y restic falsos (sin Docker)."""
+
+import os
+import re
+import shutil
+import stat
+import subprocess
+import time
+from pathlib import Path
+
+import pytest
+
+RAIZ = Path(__file__).resolve().parent.parent
+
+pytestmark = pytest.mark.skipif(shutil.which("flock") is None, reason="hace falta flock")
+
+SELLO = re.compile(r"^\d{8}-\d{6}$")
+
+DOCKER_FALSO = """#!/bin/sh
+echo "docker $*" >> "$FALSO_LOG"
+case "$*" in
+*pg_dump*)
+    case "$FALSO_DOCKER" in
+    falla) exit 1 ;;
+    vacio) exit 0 ;;
+    *) echo VOLCADO-FALSO ;;
+    esac ;;
+*pg_restore*)
+    [ -n "$(cat)" ] || exit 1 ;;
+esac
+exit 0
+"""
+
+RESTIC_FALSO = """#!/bin/sh
+echo "restic $*" >> "$FALSO_LOG"
+pwd > "$FALSO_LOG.pwd"
+[ "${FALSO_RESTIC:-ok}" = falla ] && exit 1
+exit 0
+"""
+
+
+def falsos(tmp_path: Path) -> Path:
+    """Carpeta `bin` con un `docker` y un `restic` falsos que anotan sus llamadas."""
+    bin_ = tmp_path / "bin"
+    bin_.mkdir(exist_ok=True)
+    for nombre, texto in (("docker", DOCKER_FALSO), ("restic", RESTIC_FALSO)):
+        f = bin_ / nombre
+        f.write_text(texto)
+        f.chmod(0o755)
+    (tmp_path / "llamadas.log").touch()
+    return bin_
+
+
+def lanzar(
+    tmp_path: Path,
+    script: str,
+    *args: str,
+    conf: dict[str, str],
+    docker: str = "ok",
+    restic: str = "ok",
+) -> subprocess.CompletedProcess:
+    dale = tmp_path / "dale"
+    dale.mkdir(exist_ok=True)
+    if not (dale / ".env").exists():
+        (dale / ".env").write_text("POSTGRES_USER=dale\nDJANGO_SECRET_KEY=conocida-123\n")
+    valores = {"DALE_DIR": str(dale), "COPIAS_DIR": str(tmp_path / "copias"), **conf}
+    fichero = tmp_path / "copias.conf"
+    fichero.write_text("".join(f"{k}={v}\n" for k, v in valores.items()))
+    entorno = {
+        "PATH": f"{falsos(tmp_path)}:{os.environ['PATH']}",
+        "HOME": str(tmp_path),
+        "DALE_COPIAS_CONF": str(fichero),
+        "FALSO_DOCKER": docker,
+        "FALSO_RESTIC": restic,
+        "FALSO_LOG": str(tmp_path / "llamadas.log"),
+    }
+    return subprocess.run(
+        ["sh", str(RAIZ / "servidor" / script), *args],
+        capture_output=True,
+        text=True,
+        env=entorno,
+        timeout=60,
+    )
+
+
+def ejecutar(tmp_path, *args, conf, docker="ok", restic="ok"):
+    return lanzar(tmp_path, "copia-base.sh", *args, conf=conf, docker=docker, restic=restic)
+
+
+def _copias(d: Path) -> list[str]:
+    return sorted(p.name for p in d.iterdir() if SELLO.match(p.name))
+
+
+def _antiguas(tmp_path: Path, n: int = 9) -> None:
+    copias = tmp_path / "copias"
+    copias.mkdir(exist_ok=True)
+    for i in range(1, n + 1):
+        c = copias / f"2020010{i}-000000"
+        c.mkdir()
+        (c / "dale.dump").write_text("viejo")
+    (copias / "otra").mkdir()
+    (copias / "20200101-000000.parcial").mkdir()
+
+
+def test_copia_correcta_deja_carpeta_700_y_ficheros_600(tmp_path):
+    r = ejecutar(tmp_path, conf={"RESTIC_REPOSITORY": "/repo"})
+    assert r.returncode == 0, r.stderr
+    copias = tmp_path / "copias"
+    (sello,) = _copias(copias)
+    c = copias / sello
+    assert stat.S_IMODE(c.stat().st_mode) == 0o700
+    for f in ("dale.dump", "dale.env"):
+        assert stat.S_IMODE((c / f).stat().st_mode) == 0o600
+    assert (c / "dale.dump").read_text().strip() == "VOLCADO-FALSO"
+    assert (c / "dale.env").read_bytes() == (tmp_path / "dale/.env").read_bytes()
+    assert not list(copias.glob("*.parcial"))
+
+
+def test_retencion_local_guarda_las_7_mas_recientes(tmp_path):
+    _antiguas(tmp_path)
+    r = ejecutar(tmp_path, conf={"RESTIC_REPOSITORY": "/repo"})
+    assert r.returncode == 0, r.stderr
+    quedan = _copias(tmp_path / "copias")
+    assert len(quedan) == 7 and quedan[:6] == [f"2020010{i}-000000" for i in range(4, 10)]
+    assert (tmp_path / "copias/otra").is_dir()
+    assert not list((tmp_path / "copias").glob("*.parcial"))
+
+
+@pytest.mark.parametrize("modo", ["falla", "vacio"])
+def test_volcado_que_falla_o_sale_vacio_no_deja_copia_ni_borra(tmp_path, modo):
+    _antiguas(tmp_path)
+    r = ejecutar(tmp_path, conf={"RESTIC_REPOSITORY": "/repo"}, docker=modo)
+    assert r.returncode not in (0, 3)
+    assert len(_copias(tmp_path / "copias")) == 9
+    # la .parcial vieja no es de esta ejecución: solo se limpia al completar una copia
+    assert [p.name for p in (tmp_path / "copias").glob("*.parcial")] == ["20200101-000000.parcial"]
+    assert "restic" not in (tmp_path / "llamadas.log").read_text()
+
+
+def test_cerrojo_tomado_no_toca_nada(tmp_path):
+    copias = tmp_path / "copias"
+    copias.mkdir()
+    (copias / "20991231-000000.parcial").mkdir()
+    cerrojo = copias / ".cerrojo"
+    cerrojo.touch()
+    otro = subprocess.Popen(["flock", str(cerrojo), "sleep", "30"])
+    try:
+        time.sleep(0.5)
+        r = ejecutar(tmp_path, conf={"RESTIC_REPOSITORY": "/repo", "COPIA_ESPERA_CERROJO": "1"})
+    finally:
+        otro.kill()
+        otro.wait()
+    assert r.returncode not in (0, 3)
+    assert "otra copia" in r.stdout + r.stderr
+    assert (copias / "20991231-000000.parcial").is_dir()
+    assert _copias(copias) == []
+
+
+def test_sin_env_termina_con_error(tmp_path):
+    # una DALE_DIR sin .env
+    r = ejecutar(tmp_path, conf={"DALE_DIR": str(tmp_path / "vacia")})
+    assert r.returncode not in (0, 3)
+    assert ".env" in r.stdout + r.stderr
+
+
+def test_no_escribe_en_dale_dir(tmp_path):
+    r = ejecutar(tmp_path, conf={"RESTIC_REPOSITORY": "/repo"})
+    assert r.returncode == 0, r.stderr
+    assert [p.name for p in (tmp_path / "dale").iterdir()] == [".env"]
