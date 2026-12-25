@@ -43,3 +43,102 @@ def test_checks_exigidos_son_jobs_del_ci():
     contextos = {c["context"] for c in p["required_status_checks"]}
     assert contextos == {"pruebas", "docker"}
     assert contextos <= jobs_del_ci()
+
+
+necesita_jq = pytest.mark.skipif(shutil.which("jq") is None, reason="hace falta jq")
+
+
+def cuerpo(*args, path_extra=None):
+    entorno = None
+    if path_extra is not None:
+        import os
+
+        entorno = {**os.environ, "PATH": f"{path_extra}:{os.environ['PATH']}"}
+    return subprocess.run(
+        ["sh", ".github/proteger-main.sh", "--cuerpo", *args],
+        cwd=RAIZ,
+        capture_output=True,
+        text=True,
+        env=entorno,
+    )
+
+
+def reglas(r):
+    return json.loads(r.stdout)["rules"]
+
+
+def tipos(r):
+    return [x["type"] for x in reglas(r)]
+
+
+CONTEXTOS = {"pruebas", "docker"}
+
+
+@necesita_jq
+def test_cuerpo_nuevo_sin_ci():
+    r = cuerpo("nuevo")
+    assert r.returncode == 0, r.stderr
+    assert json.loads(r.stdout)["enforcement"] == "active"
+    assert set(tipos(r)) == {"deletion", "non_fast_forward", "pull_request"}
+
+
+@necesita_jq
+def test_cuerpo_conserva_ci():
+    r = cuerpo("con-ci")
+    assert r.returncode == 0, r.stderr
+    ci = next(x for x in reglas(r) if x["type"] == "required_status_checks")
+    assert {c["context"] for c in ci["parameters"]["required_status_checks"]} == CONTEXTOS
+    assert json.loads(r.stdout)["enforcement"] == "active"
+
+
+@necesita_jq
+def test_cuerpo_conserva_sin_ci():
+    assert "required_status_checks" not in tipos(cuerpo("sin-ci"))
+
+
+@necesita_jq
+def test_cuerpo_con_ci_lo_anade():
+    assert tipos(cuerpo("sin-ci", "--con-ci")).count("required_status_checks") == 1
+
+
+@necesita_jq
+def test_cuerpo_con_ci_no_lo_duplica():
+    assert tipos(cuerpo("con-ci", "--con-ci")).count("required_status_checks") == 1
+
+
+@necesita_jq
+def test_cuerpo_sin_ci_lo_quita():
+    t = tipos(cuerpo("con-ci", "--sin-ci"))
+    assert "required_status_checks" not in t
+    assert set(t) == {"deletion", "non_fast_forward", "pull_request"}
+
+
+@necesita_jq
+def test_cuerpo_desactivar_conserva_ci():
+    r = cuerpo("con-ci", "--desactivar")
+    assert json.loads(r.stdout)["enforcement"] == "disabled"
+    assert "required_status_checks" in tipos(r)
+
+
+@necesita_jq
+def test_cuerpo_opciones_incompatibles():
+    r = cuerpo("nuevo", "--con-ci", "--sin-ci")
+    assert r.returncode == 2
+    assert r.stdout == ""
+
+
+@necesita_jq
+def test_cuerpo_actual_desconocido():
+    r = cuerpo("raro")
+    assert r.returncode == 2
+    assert r.stdout == ""
+
+
+@necesita_jq
+def test_cuerpo_no_llama_a_gh(tmp_path):
+    gh = tmp_path / "gh"
+    gh.write_text(f"#!/bin/sh\ntouch {tmp_path}/llamado\nexit 99\n")
+    gh.chmod(0o755)
+    r = cuerpo("con-ci", path_extra=str(tmp_path))
+    assert r.returncode == 0, r.stderr
+    assert not (tmp_path / "llamado").exists()
