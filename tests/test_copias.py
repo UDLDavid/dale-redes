@@ -167,3 +167,56 @@ def test_no_escribe_en_dale_dir(tmp_path):
     r = ejecutar(tmp_path, conf={"RESTIC_REPOSITORY": "/repo"})
     assert r.returncode == 0, r.stderr
     assert [p.name for p in (tmp_path / "dale").iterdir()] == [".env"]
+
+
+def _restic(tmp_path) -> list[str]:
+    log = (tmp_path / "llamadas.log").read_text().splitlines()
+    return [linea for linea in log if linea.startswith("restic ")]
+
+
+def test_sin_destino_copia_local_y_codigo_3(tmp_path):
+    r = ejecutar(tmp_path, conf={})
+    assert r.returncode == 3
+    assert "RESTIC_REPOSITORY" in r.stdout + r.stderr
+    assert len(_copias(tmp_path / "copias")) == 1 and _restic(tmp_path) == []
+
+
+def test_con_destino_sube_y_aplica_retencion(tmp_path):
+    r = ejecutar(tmp_path, conf={"RESTIC_REPOSITORY": "/repo"})
+    assert r.returncode == 0, r.stderr
+    (sello,) = _copias(tmp_path / "copias")
+    backup, forget = _restic(tmp_path)
+    assert backup == f"restic backup --host dale --tag dale {sello}"
+    assert forget == (
+        "restic forget --tag dale --group-by host,tags --prune "
+        "--keep-daily 7 --keep-weekly 5 --keep-monthly 12"
+    )
+    assert (tmp_path / "llamadas.log.pwd").read_text().strip() == str(tmp_path / "copias")
+
+
+def test_retencion_vacia_no_llama_a_forget(tmp_path):
+    r = ejecutar(tmp_path, conf={"RESTIC_REPOSITORY": "/repo", "RESTIC_RETENCION": ""})
+    assert r.returncode == 0, r.stderr
+    assert [linea.split()[1] for linea in _restic(tmp_path)] == ["backup"]
+
+
+def test_restic_que_falla_da_error_y_conserva_la_copia(tmp_path):
+    r = ejecutar(tmp_path, conf={"RESTIC_REPOSITORY": "/repo"}, restic="falla")
+    assert r.returncode not in (0, 3)
+    assert len(_copias(tmp_path / "copias")) == 1
+
+
+def test_iniciar_llama_a_restic_init(tmp_path):
+    r = ejecutar(tmp_path, "iniciar", conf={"RESTIC_REPOSITORY": "/repo"})
+    assert r.returncode == 0, r.stderr
+    assert _restic(tmp_path) == ["restic init"]
+    assert not (tmp_path / "copias").exists() or _copias(tmp_path / "copias") == []
+
+
+def test_iniciar_sin_destino_es_error(tmp_path):
+    r = ejecutar(tmp_path, "iniciar", conf={})
+    assert r.returncode not in (0, 3) and "RESTIC_REPOSITORY" in r.stdout + r.stderr
+
+
+def test_argumento_desconocido_es_error_de_uso(tmp_path):
+    assert ejecutar(tmp_path, "otra", conf={}).returncode == 2

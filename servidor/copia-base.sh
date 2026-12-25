@@ -18,6 +18,24 @@ DALE_DIR=${DALE_DIR:-$(cd "$(dirname "$0")/.." && pwd)}
 COPIAS_DIR=${COPIAS_DIR:-/srv/copias/dale}
 RETENCION_LOCAL=${RETENCION_LOCAL:-7}
 COPIA_ESPERA_CERROJO=${COPIA_ESPERA_CERROJO:-900}
+# definida y vacía = destino sin borrado: no hay forget
+RESTIC_RETENCION=${RESTIC_RETENCION---keep-daily 7 --keep-weekly 5 --keep-monthly 12}
+
+case "${1:-}" in
+"") ;;
+iniciar)
+    # primer uso del destino; sobre un repositorio que ya existe restic se niega
+    if [ -z "${RESTIC_REPOSITORY:-}" ]; then
+        echo "Falta RESTIC_REPOSITORY en la configuración ($CONF)" >&2
+        exit 1
+    fi
+    exec restic init
+    ;;
+*)
+    echo "Uso: $0 [iniciar]" >&2
+    exit 2
+    ;;
+esac
 
 # Paso 1: .env y carpeta de copias
 if [ ! -f "$DALE_DIR/.env" ]; then
@@ -84,4 +102,18 @@ if [ -z "${RESTIC_REPOSITORY:-}" ]; then
     echo "$SELLO: volcado de $TAMANO bytes, $GUARDADAS copias locales, sin subir"
     exit 3
 fi
-echo "$SELLO: volcado de $TAMANO bytes, $GUARDADAS copias locales"
+
+# Paso 9: fuera del servidor, desde COPIAS_DIR para que las rutas del repositorio sean estables
+cd "$COPIAS_DIR"
+restic backup --host dale --tag dale "$SELLO"
+if [ -n "$RESTIC_RETENCION" ]; then
+    # --group-by: por defecto restic agrupa por ruta y, con una ruta distinta por copia, no borraría nada
+    # shellcheck disable=SC2086
+    restic forget --tag dale --group-by host,tags --prune $RESTIC_RETENCION
+    RETENIDO="retención remota aplicada"
+else
+    RETENIDO="sin retención remota desde el servidor"
+fi
+
+# Paso 10: resumen
+echo "$SELLO: volcado de $TAMANO bytes, $GUARDADAS copias locales, subida a restic hecha, $RETENIDO"
