@@ -66,3 +66,9 @@ def test_sin_recursos_externos_y_lista_para_movil(client):
 def test_detras_de_caddy_cuenta_como_https(client):
     r = client.get("/privacidad/", HTTP_X_FORWARDED_PROTO="https")
     assert r.wsgi_request.is_secure()
+
+
+def test_menciona_los_intentos_fallidos(client):
+    html = client.get("/privacidad/").content.decode()
+    assert "intentos fallidos de inicio de sesión" in html
+    assert "15 minutos" in html

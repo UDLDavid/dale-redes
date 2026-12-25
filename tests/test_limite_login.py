@@ -1,3 +1,4 @@
+import logging
 from datetime import timedelta
 
 import pytest
@@ -7,6 +8,8 @@ from django.contrib.auth import authenticate, get_user_model
 from django.db import IntegrityError, transaction
 from django.test import Client
 from django.utils import timezone
+
+from dale.acceso import cliente_para_log
 
 pytestmark = pytest.mark.django_db
 
@@ -94,8 +97,6 @@ def test_usuario_inexistente_tambien_se_bloquea(client, ruta):
 
 
 def test_intento_durante_bloqueo_deja_linea_429(client, ruta, ana, caplog):
-    import logging
-
     caplog.set_level(logging.INFO, logger="dale.accesos")
     _fallar(client, ruta, "ana", 6)
     _fallar(client, ruta, "ana", 1)
@@ -140,3 +141,57 @@ def test_una_sola_fila_y_restriccion_unica(client, ana):
 def test_authenticate_sin_peticion_falla(ana):
     with pytest.raises(AxesBackendRequestParameterRequired):
         authenticate(username="ana", password="clave-buena-123")
+
+
+IP = "203.0.113.77"
+AGENTE = "Navegador-Prueba/1.0"
+
+
+def test_sin_ip_ni_secretos_en_la_base(client, ruta, ana):
+    for _ in range(3):
+        client.post(
+            ruta,
+            {
+                "username": "ana",
+                "password": "clave-probada-xyz",
+                "csrfmiddlewaretoken": "token-csrf-xyz",
+            },
+            REMOTE_ADDR=IP,
+            HTTP_USER_AGENT=AGENTE,
+        )
+    assert AccessAttempt.objects.count() >= 1
+    for a in AccessAttempt.objects.all():
+        assert a.ip_address == "0.0.0.0"
+        datos = a.get_data + a.post_data
+        for secreto in (IP, "clave-probada-xyz", "token-csrf-xyz"):
+            assert secreto not in datos
+
+
+def _textos_axes(caplog):
+    return [r.getMessage() for r in caplog.records if r.name.startswith("axes")]
+
+
+def test_logs_de_axes_sin_ip_ni_agente(client, ruta, ana, caplog):
+    caplog.set_level(logging.DEBUG)
+    for _ in range(6):
+        _entrar(client, ruta, "ana", "mala", REMOTE_ADDR=IP, HTTP_USER_AGENT=AGENTE)
+    textos = _textos_axes(caplog)
+    assert any('usuario "ana"' in t for t in textos)
+    assert all(IP not in t and "Navegador-Prueba" not in t for t in textos)
+
+
+def test_usuario_con_salto_de_linea_no_parte_el_log(client, ana, caplog):
+    caplog.set_level(logging.DEBUG)
+    _fallar(client, "/admin/login/", "ana\nAXES: falso", 1)
+    textos = _textos_axes(caplog)
+    assert textos
+    assert all("\n" not in t for t in textos)
+    assert any("\\n" in t for t in textos)
+
+
+def test_cliente_para_log_sin_usuario_ni_ruta():
+    assert cliente_para_log(None, "0.0.0.0", "x", None, None) == 'usuario "" en '
+    assert (
+        cliente_para_log("ana", None, None, ("/admin/login/",), None)
+        == 'usuario "ana" en /admin/login/'
+    )

@@ -101,6 +101,10 @@ AXES_DISABLE_ACCESS_LOG = True
 AXES_HTTP_RESPONSE_CODE = 429
 # IP fija (nunca None): la restricción única de axes no funciona con NULL en Postgres.
 AXES_CLIENT_IP_CALLABLE = "dale.acceso.ip_fija"
+# Axes guarda en la base (y registra) los campos del formulario: se descartan los secretos.
+AXES_SENSITIVE_PARAMETERS = ["username", "ip_address", "csrfmiddlewaretoken"]
+# Cadena de cliente de los logs de axes: usuario y ruta escapados, sin IP ni agente.
+AXES_CLIENT_STR_CALLABLE = "dale.acceso.cliente_para_log"
 # Página propia del bloqueo, sin recursos estáticos y sin nombrar al usuario.
 AXES_LOCKOUT_TEMPLATE = "paginas/acceso_bloqueado.html"
 
