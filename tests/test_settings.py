@@ -171,3 +171,33 @@ def test_zona_horaria_de_la_habana_disponible():
     assert ZoneInfo("America/Havana")
     assert settings.LANGUAGE_CODE == "es"
     assert settings.USE_TZ is True
+
+
+_PEDIR = (
+    "import django, sys; django.setup(); "
+    "from django.test import Client, override_settings; "
+    "c = Client(raise_request_exception=False, HTTP_HOST='localhost'); "
+    "override_settings(ROOT_URLCONF='tests.urls_rotas').enable(); "
+    "print(' '.join(str(c.get(r).status_code) for r in sys.argv[1:]))"
+)
+
+
+def _pedir(entorno, *rutas):
+    """Pide las rutas a `tests.urls_rotas` en un subproceso; devuelve (estados, stderr)."""
+    r = subprocess.run(
+        [sys.executable, "-c", _PEDIR, *rutas],
+        env={**entorno, "DJANGO_SETTINGS_MODULE": "dale.settings"},
+        capture_output=True,
+        text=True,
+    )
+    assert r.returncode == 0, r.stderr
+    return r.stdout.split(), r.stderr
+
+
+@pytest.mark.parametrize("debug", ["0", "1"])
+def test_un_500_deja_su_traza_en_stderr_una_sola_vez(entorno_minimo, debug):
+    estados, stderr = _pedir({**entorno_minimo, **PRODUCCION, "DJANGO_DEBUG": debug}, "/rota/")
+    assert estados == ["500"]
+    assert stderr.count("Internal Server Error: /rota/") == 1
+    for texto in ("Traceback", "RuntimeError", "fallo-de-prueba"):
+        assert texto in stderr
