@@ -243,3 +243,31 @@ def test_ensayo_sin_copias_locales_da_error(tmp_path):
 def test_imagen_del_ensayo_es_la_de_db():
     imagen = re.search(r"^\s+image:\s*(postgres:\S+)", (RAIZ / "compose.yaml").read_text(), re.M)[1]
     assert f"IMAGEN_POSTGRES:-{imagen}}}" in (RAIZ / "servidor/ensayar-restauracion.sh").read_text()
+
+
+def test_temporizador_diario_y_persistente():
+    t = (RAIZ / "servidor/dale-copia.timer").read_text()
+    assert "OnCalendar=*-*-* 03:30:00" in t and "Persistent=true" in t
+    assert "RandomizedDelaySec=15min" in t
+
+
+def test_servicio_ejecuta_la_copia_como_el_usuario():
+    s = (RAIZ / "servidor/dale-copia.service").read_text()
+    assert "Type=oneshot" in s and "User=@USUARIO@" in s
+    assert "ExecStart=@DALE_DIR@/servidor/copia-base.sh" in s
+    assert "Nice=" not in s and "IOScheduling" not in s
+
+
+def test_ejemplo_de_configuracion_sin_secretos():
+    c = (RAIZ / "servidor/copias.conf.ejemplo").read_text()
+    assert re.search(r"^RESTIC_PASSWORD=$", c, re.M)
+    assert re.search(r"^RESTIC_REPOSITORY=$", c, re.M)
+
+
+def test_instalador_sin_root_se_niega():
+    if os.geteuid() == 0:
+        pytest.skip("se ejecuta como root")
+    r = subprocess.run(
+        ["sh", str(RAIZ / "servidor/instalar-copias.sh")], capture_output=True, text=True
+    )
+    assert r.returncode != 0 and "sudo" in r.stdout + r.stderr

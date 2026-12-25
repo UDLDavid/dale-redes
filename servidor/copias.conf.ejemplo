@@ -1,0 +1,33 @@
+# Configuración de las copias de DALE: se instala como /etc/dale-copias.conf, del usuario que
+# despliega y con modo 600. Formato KEY=valor, sin comillas ni espacios alrededor del «=».
+# Lo que fija este fichero manda sobre el entorno.
+
+# El checkout (por defecto, la carpeta padre de servidor/).
+#DALE_DIR=/srv/apps/dale
+
+# Dónde quedan las copias locales y cuántas completas se guardan.
+#COPIAS_DIR=/srv/copias/dale
+#RETENCION_LOCAL=7
+
+# Segundos que espera una copia al cerrojo de otra que sigue en marcha.
+#COPIA_ESPERA_CERROJO=900
+
+# Destino fuera del servidor (repositorio de restic). Obligatorio: sin él la copia local se hace,
+# pero el servicio termina en error.
+RESTIC_REPOSITORY=
+#   SFTP (usa la clave SSH del usuario):  RESTIC_REPOSITORY=sftp:usuario@host:/ruta/dale
+#   S3:  RESTIC_REPOSITORY=s3:s3.amazonaws.com/cubo/dale
+#        AWS_ACCESS_KEY_ID=...
+#        AWS_SECRET_ACCESS_KEY=...
+#   Backblaze B2:  RESTIC_REPOSITORY=b2:cubo:dale
+#        B2_ACCOUNT_ID=...
+#        B2_ACCOUNT_KEY=...
+
+# Contraseña del repositorio: el instalador la genera. GUÁRDALA FUERA DEL SERVIDOR: sin ella la
+# copia de fuera no se puede leer.
+RESTIC_PASSWORD=
+
+# Retención de fuera. Si no se define, 7 diarias, 5 semanales y 12 mensuales. Definida y vacía,
+# el servidor no borra nada fuera (para un destino que no permite borrar).
+#RESTIC_RETENCION=--keep-daily 7 --keep-weekly 5 --keep-monthly 12
+#RESTIC_RETENCION=

@@ -1,0 +1,11 @@
+[Unit]
+Description=Copia diaria de la base de DALE
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15min
+# si el servidor estaba apagado a esa hora, la copia se hace al arrancar
+Persistent=true
+
+[Install]
+WantedBy=timers.target

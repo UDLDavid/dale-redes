@@ -1,0 +1,9 @@
+[Unit]
+Description=Copia de la base de DALE y de su .env (local y fuera del servidor)
+Wants=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+User=@USUARIO@
+ExecStart=@DALE_DIR@/servidor/copia-base.sh
