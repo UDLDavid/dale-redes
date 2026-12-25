@@ -21,7 +21,7 @@ diagnosticar. Hay que hacerlo antes de #7.
   proceso, también con la depuración apagada.
 - Cuando la comprobación de la base falla, queda un aviso (`WARNING`) con la causa.
 - Cada petición a la web deja una línea de acceso en la salida del contenedor, salvo las de la
-  comprobación de salud que van bien.
+  comprobación de salud (sus fallos ya quedan por el aviso de la base y por `django.request`).
 
 ## No objetivos
 
@@ -31,6 +31,10 @@ diagnosticar. Hay que hacerlo antes de #7.
   `max-file 3`).
 - Logs estructurados (JSON) o un servicio de recogida de logs.
 - Registrar el texto de las consultas SQL.
+- Las peticiones que gunicorn corta al pasar `--timeout 30` (`docker/arrancar.sh`): gunicorn mata
+  el worker antes de que Django escriba nada, así que no hay traza de Django ni línea de acceso.
+  Lo que queda es la línea `[CRITICAL] WORKER TIMEOUT (pid:…)` que gunicorn ya escribe en su
+  registro de errores, que va a la salida de error por defecto. No se cambia.
 
 ## Anti-objetivos
 
@@ -42,6 +46,9 @@ diagnosticar. Hay que hacerlo antes de #7.
 - No subir `django.db.backends` a `DEBUG` (escribiría cada consulta con sus parámetros).
 - No ahogar los logs con la comprobación de salud: Compose pide `/salud/` cada 10 s (más de
   8.600 líneas al día).
+- **No dejar que una petición falsifique líneas del log.** La ruta llega decodificada
+  (`/x%0AGET%20/admin/` trae un salto de línea): todo lo que viene del cliente se escapa antes
+  de escribirlo, como hace Django en sus propios registros (`django.utils.log.log_response`).
 
 ## Enfoques
 
@@ -72,7 +79,9 @@ ajustes y `logger.warning` en `comprobar_base()`.
 - `django`: nivel `INFO`, sin manejadores propios (propaga a la raíz). Al redefinirlo se quitan
   los manejadores por defecto de Django (`console` solo con depuración y `mail_admins`), así que
   no hay líneas duplicadas con la depuración encendida. Con esto, `django.request` escribe
-  «Internal Server Error: /ruta» con la traza de cada 500.
+  «Internal Server Error: /ruta» con la traza de cada 500 (y, como ya hacía, «Service
+  Unavailable: /salud/» en `ERROR` en cada 503 de la salud y «Not Found: /ruta» en `WARNING` en
+  cada 404).
 - `dale`: nivel `INFO` (propaga a la raíz), para la línea de acceso.
 - No se toca `django.server` (lo usa `runserver` en desarrollo y conserva su manejador).
 
@@ -101,21 +110,31 @@ GET /privacidad/ 200 3ms
 ```
 
 - `request.method`, `request.path` (sin cadena de consulta), `response.status_code` y la duración
-  en milisegundos enteros (`time.monotonic()`).
-- No escribe nada si la ruta es `/salud/` y el estado es menor que 400. Un 503 de la salud sí se
-  escribe.
+  en milisegundos enteros (`time.monotonic()`), desde que entra la petición hasta que la
+  respuesta vuelve al middleware. En las respuestas en flujo (los estáticos de WhiteNoise) no
+  incluye el envío del cuerpo; basta para diagnosticar.
+- El método y la ruta se escapan como en `django.utils.log.log_response`:
+  `valor.encode("unicode_escape").decode("ascii")`. Un salto de línea sale como `\n` y la línea
+  sigue siendo una sola. (Los caracteres no ASCII salen como `\xf1`, igual que en los registros
+  de Django; se acepta.)
+- No escribe nada si la ruta es `/salud/`, vaya bien o mal: con la base caída ya salen, cada
+  10 s, el aviso de `salud.views` y el «Service Unavailable» de `django.request`. Dos líneas por
+  fallo, que dicen la causa y la ruta, bastan.
 
 ### Documentación
 
 En `docs/despliegue.md`, junto a `docker compose logs web`: qué se ve ahí ahora (la línea de cada
-petición, las trazas de los 500 y el aviso de la base) y que la comprobación de salud que va bien
-no aparece.
+petición, las trazas de los 500 y el aviso de la base) y que la comprobación de salud no deja
+línea de acceso: cuando falla, se ve por el aviso de la base y el «Service Unavailable».
 
 ## Pruebas
 
 - `tests/test_settings.py`, en un subproceso como las demás de ajustes, con `DJANGO_DEBUG=0`,
   `DJANGO_SECRET_KEY` y `DALE_CONTACTO_PRIVACIDAD`, y un URLconf de pruebas con una vista que
-  lanza `RuntimeError("fallo-de-prueba")`, pedida con `Client(raise_request_exception=False)`:
+  lanza `RuntimeError("fallo-de-prueba")`, pedida con `Client(raise_request_exception=False)` y
+  `HTTP_HOST="localhost"`. El host hace falta: el subproceso no llama a
+  `setup_test_environment()`, así que `testserver` no está en `ALLOWED_HOSTS` y, sin él, la
+  respuesta sería un 400 por `DisallowedHost` y no un 500.
   la respuesta es 500 y la salida de error contiene «Internal Server Error», «Traceback»,
   «RuntimeError» y «fallo-de-prueba». La misma prueba (u otra hermana) comprueba que una
   petición que va bien deja su línea de acceso en la salida de error con la depuración apagada.
@@ -125,8 +144,10 @@ no aparece.
 - Nuevo `tests/test_registro.py`, con `caplog` y el cliente de pruebas:
   - `GET /privacidad/` deja un `INFO` de `dale.accesos` que empieza por «GET /privacidad/ 200 ».
   - `GET /privacidad/?token=secreto` no escribe «secreto» en ningún registro.
-  - `GET /salud/` con la base bien no escribe línea de acceso; con `comprobar_base` forzado a
-    `False`, escribe «GET /salud/ 503».
+  - `GET /salud/` no escribe línea de acceso, ni con la base bien ni con `comprobar_base`
+    forzado a `False`.
+  - `GET /x%0AGET%20/admin/%20200%201ms` deja un único registro de `dale.accesos` cuyo mensaje
+    no contiene ningún salto de línea y sí `\n`.
   - La línea no lleva IP ni agente de usuario (una petición con `HTTP_USER_AGENT` y
     `REMOTE_ADDR` reconocibles no los deja en el mensaje).
 - Siguen pasando todas las pruebas existentes.
@@ -152,15 +173,21 @@ el issue #18.
 2. **La línea de acceso no lleva IP, agente de usuario, `Referer` ni la cadena de consulta.**
    Mantiene el criterio de Caddy (no guardar cookies ni datos de la persona) y evita guardar los
    `code` de OAuth que llegarán en la consulta. Para diagnosticar basta método, ruta, estado y
-   duración.
-3. **La comprobación de salud que va bien no se registra; la que falla, sí.** Compose la pide
-   cada 10 s y taparía el resto de líneas.
+   duración. El método y la ruta se escapan (revisión R1-02).
+3. **La comprobación de salud no deja línea de acceso, vaya bien o mal.** Compose la pide cada
+   10 s y taparía el resto; cuando falla ya salen el aviso de la base y el «Service Unavailable»
+   de `django.request` (revisión R1-03: antes eran tres líneas por fallo, ahora dos).
 4. **El aviso de la base lleva la clase y el mensaje del error, sin traza.** Se repetiría cada
-   10 s mientras la base esté caída; la causa está en el mensaje.
+   10 s mientras la base esté caída; la causa está en el mensaje. El mensaje de psycopg puede
+   nombrar el host, el puerto y el usuario de la base, nunca la contraseña; se acepta, porque
+   sin eso no se sabe por qué falla y el log solo lo leen quienes ya entran al servidor.
 5. **`django` en `INFO` y la raíz en `WARNING`, un único manejador a la salida de error.** Es lo
    que propuso la auditoría; los 404 seguirán apareciendo como aviso de `django.request`, además
    de su línea de acceso, y se acepta.
 6. **Sin rotación en `compose.yaml`.** El Docker del servidor ya rota los logs; añadirla al
    repositorio no cambia nada hoy.
-7. **El defecto ya estaba registrado** (`c2939421`, tarea `c96e9516`): el PR lo cita y no se
+7. **Los workers que gunicorn corta por `--timeout` quedan fuera** (revisión R1-04): gunicorn
+   ya escribe `WORKER TIMEOUT` en la salida de error; registrar la ruta que se colgó pediría
+   tocar gunicorn y no compensa con dos vistas.
+8. **El defecto ya estaba registrado** (`c2939421`, tarea `c96e9516`): el PR lo cita y no se
    abre otro.
